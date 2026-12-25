@@ -1,0 +1,640 @@
+[
+ {
+  "en": "Western",
+  "si": "බස්නාහිර",
+  "ta": "மேல்",
+  "districts": [
+   {
+    "slug": "colombo",
+    "en": "Colombo",
+    "si": "කොළඹ",
+    "ta": "கொழும்பு",
+    "towns": [
+     {
+      "en": "Maharagama",
+      "si": "Maharagama",
+      "ta": "Maharagama"
+     },
+     {
+      "en": "Homagama",
+      "si": "හෝමාගම",
+      "ta": "ஹோமாகம"
+     },
+     {
+      "en": "Kottawa",
+      "si": "Kottawa",
+      "ta": "Kottawa"
+     }
+    ]
+   },
+   {
+    "slug": "gampaha",
+    "en": "Gampaha",
+    "si": "ගම්පහ",
+    "ta": "கம்பஹா",
+    "towns": [
+     {
+      "en": "Negombo",
+      "si": "Negombo",
+      "ta": "Negombo"
+     },
+     {
+      "en": "Minuwangoda",
+      "si": "මිනුවන්ගොඩ",
+      "ta": "மினுவாங்கொடை"
+     },
+     {
+      "en": "Kadawatha",
+      "si": "Kadawatha",
+      "ta": "Kadawatha"
+     }
+    ]
+   },
+   {
+    "slug": "kalutara",
+    "en": "Kalutara",
+    "si": "කළුතර",
+    "ta": "களுத்துறை",
+    "towns": [
+     {
+      "en": "Panadura",
+      "si": "Panadura",
+      "ta": "Panadura"
+     },
+     {
+      "en": "Beruwala",
+      "si": "Beruwala",
+      "ta": "Beruwala"
+     },
+     {
+      "en": "Horana",
+      "si": "Horana",
+      "ta": "Horana"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "en": "Central",
+  "si": "මධ්‍යම",
+  "ta": "மத்திய",
+  "districts": [
+   {
+    "slug": "kandy",
+    "en": "Kandy",
+    "si": "මහනුවර",
+    "ta": "கண்டி",
+    "towns": [
+     {
+      "en": "Peradeniya",
+      "si": "පේරාදෙණිය",
+      "ta": "பேராதனை"
+     },
+     {
+      "en": "Katugastota",
+      "si": "Katugastota",
+      "ta": "Katugastota"
+     },
+     {
+      "en": "Gampola",
+      "si": "Gampola",
+      "ta": "Gampola"
+     }
+    ]
+   },
+   {
+    "slug": "matale",
+    "en": "Matale",
+    "si": "මාතලේ",
+    "ta": "மாத்தளை",
+    "towns": [
+     {
+      "en": "Dambulla",
+      "si": "Dambulla",
+      "ta": "Dambulla"
+     },
+     {
+      "en": "Rattota",
+      "si": "Rattota",
+      "ta": "Rattota"
+     },
+     {
+      "en": "Ukuwela",
+      "si": "උකුවෙල",
+      "ta": "உக்குவெல"
+     }
+    ]
+   },
+   {
+    "slug": "nuwara-eliya",
+    "en": "Nuwara Eliya",
+    "si": "නුවරඑළිය",
+    "ta": "நுவரெலியா",
+    "towns": [
+     {
+      "en": "Welimada",
+      "si": "Welimada",
+      "ta": "Welimada"
+     },
+     {
+      "en": "Hanguranketha",
+      "si": "Hanguranketha",
+      "ta": "Hanguranketha"
+     },
+     {
+      "en": "Ragala",
+      "si": "Ragala",
+      "ta": "Ragala"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "en": "Sabaragamuwa",
+  "si": "සබරගමුව",
+  "ta": "சபரகமுவ",
+  "districts": [
+   {
+    "slug": "ratnapura",
+    "en": "Ratnapura",
+    "si": "රත්නපුර",
+    "ta": "இரத்தினபுரி",
+    "towns": [
+     {
+      "en": "Kuruwita",
+      "si": "කුරුවිට",
+      "ta": "குருவிட்ட"
+     },
+     {
+      "en": "Pelmadulla",
+      "si": "පැල්මඩුල්ල",
+      "ta": "பெல்மடுல்ல"
+     },
+     {
+      "en": "Eheliyagoda",
+      "si": "Eheliyagoda",
+      "ta": "Eheliyagoda"
+     }
+    ]
+   },
+   {
+    "slug": "kegalle",
+    "en": "Kegalle",
+    "si": "කෑගල්ල",
+    "ta": "கேகாலை",
+    "towns": [
+     {
+      "en": "Mawanella",
+      "si": "Mawanella",
+      "ta": "Mawanella"
+     },
+     {
+      "en": "Rambukkana",
+      "si": "Rambukkana",
+      "ta": "Rambukkana"
+     },
+     {
+      "en": "Kitulgala",
+      "si": "කිතුල්ගල",
+      "ta": "கித்துல்கல"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "en": "Southern",
+  "si": "දකුණ",
+  "ta": "தெற்கு",
+  "districts": [
+   {
+    "slug": "galle",
+    "en": "Galle",
+    "si": "ගාල්ල",
+    "ta": "காலி",
+    "towns": [
+     {
+      "en": "Hikkaduwa",
+      "si": "හික්කඩුව",
+      "ta": "ஹிக்கடுவ"
+     },
+     {
+      "en": "Ambalangoda",
+      "si": "Ambalangoda",
+      "ta": "Ambalangoda"
+     },
+     {
+      "en": "Baddegama",
+      "si": "Baddegama",
+      "ta": "Baddegama"
+     }
+    ]
+   },
+   {
+    "slug": "matara",
+    "en": "Matara",
+    "si": "මාතර",
+    "ta": "மாத்தறை",
+    "towns": [
+     {
+      "en": "Akuressa",
+      "si": "අකුරැස්ස",
+      "ta": "அக்குறஸ்ஸ"
+     },
+     {
+      "en": "Weligama",
+      "si": "Weligama",
+      "ta": "Weligama"
+     },
+     {
+      "en": "Deniyaya",
+      "si": "Deniyaya",
+      "ta": "Deniyaya"
+     }
+    ]
+   },
+   {
+    "slug": "hambantota",
+    "en": "Hambantota",
+    "si": "හම්බන්තොට",
+    "ta": "அம்பாந்தோட்டை",
+    "towns": [
+     {
+      "en": "Tangalle",
+      "si": "Tangalle",
+      "ta": "Tangalle"
+     },
+     {
+      "en": "Tissamaharama",
+      "si": "Tissamaharama",
+      "ta": "Tissamaharama"
+     },
+     {
+      "en": "Beliatta",
+      "si": "Beliatta",
+      "ta": "Beliatta"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "en": "Uva",
+  "si": "ඌව",
+  "ta": "ஊவா",
+  "districts": [
+   {
+    "slug": "badulla",
+    "en": "Badulla",
+    "si": "බදුල්ල",
+    "ta": "பதுளை",
+    "towns": [
+     {
+      "en": "Bandarawela",
+      "si": "බණ්ඩාරවෙල",
+      "ta": "பண்டாரவளை"
+     },
+     {
+      "en": "Haputale",
+      "si": "Haputale",
+      "ta": "Haputale"
+     },
+     {
+      "en": "Ella",
+      "si": "Ella",
+      "ta": "Ella"
+     }
+    ]
+   },
+   {
+    "slug": "monaragala",
+    "en": "Monaragala",
+    "si": "මොණරාගල",
+    "ta": "மொணராகலை",
+    "towns": [
+     {
+      "en": "Wellawaya",
+      "si": "Wellawaya",
+      "ta": "Wellawaya"
+     },
+     {
+      "en": "Bibile",
+      "si": "Bibile",
+      "ta": "Bibile"
+     },
+     {
+      "en": "Buttala",
+      "si": "Buttala",
+      "ta": "Buttala"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "en": "Northern",
+  "si": "උතුරු",
+  "ta": "வடக்கு",
+  "districts": [
+   {
+    "slug": "jaffna",
+    "en": "Jaffna",
+    "si": "යාපනය",
+    "ta": "யாழ்ப்பாணம்",
+    "towns": [
+     {
+      "en": "Chavakachcheri",
+      "si": "Chavakachcheri",
+      "ta": "Chavakachcheri"
+     },
+     {
+      "en": "Point Pedro",
+      "si": "Point Pedro",
+      "ta": "Point Pedro"
+     },
+     {
+      "en": "Nallur",
+      "si": "Nallur",
+      "ta": "Nallur"
+     }
+    ]
+   },
+   {
+    "slug": "kilinochchi",
+    "en": "Kilinochchi",
+    "si": "කිලිනොච්චිය",
+    "ta": "கிளிநொச்சி",
+    "towns": [
+     {
+      "en": "Paranthan",
+      "si": "Paranthan",
+      "ta": "Paranthan"
+     },
+     {
+      "en": "Pallai",
+      "si": "Pallai",
+      "ta": "Pallai"
+     },
+     {
+      "en": "Poonakary",
+      "si": "Poonakary",
+      "ta": "Poonakary"
+     }
+    ]
+   },
+   {
+    "slug": "mannar",
+    "en": "Mannar",
+    "si": "මන්නාරම",
+    "ta": "மன்னார்",
+    "towns": [
+     {
+      "en": "Murunkan",
+      "si": "Murunkan",
+      "ta": "Murunkan"
+     },
+     {
+      "en": "Talaimannar",
+      "si": "Talaimannar",
+      "ta": "Talaimannar"
+     },
+     {
+      "en": "Madhu",
+      "si": "Madhu",
+      "ta": "Madhu"
+     }
+    ]
+   },
+   {
+    "slug": "vavuniya",
+    "en": "Vavuniya",
+    "si": "වවුනියාව",
+    "ta": "வவுனியா",
+    "towns": [
+     {
+      "en": "Cheddikulam",
+      "si": "Cheddikulam",
+      "ta": "Cheddikulam"
+     },
+     {
+      "en": "Nedunkeni",
+      "si": "Nedunkeni",
+      "ta": "Nedunkeni"
+     },
+     {
+      "en": "Omanthai",
+      "si": "Omanthai",
+      "ta": "Omanthai"
+     }
+    ]
+   },
+   {
+    "slug": "mullaitivu",
+    "en": "Mullaitivu",
+    "si": "මුලතිව්",
+    "ta": "முல்லைத்தீவு",
+    "towns": [
+     {
+      "en": "Puthukkudiyiruppu",
+      "si": "Puthukkudiyiruppu",
+      "ta": "Puthukkudiyiruppu"
+     },
+     {
+      "en": "Mankulam",
+      "si": "Mankulam",
+      "ta": "Mankulam"
+     },
+     {
+      "en": "Oddusuddan",
+      "si": "Oddusuddan",
+      "ta": "Oddusuddan"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "en": "Eastern",
+  "si": "නැගෙනහිර",
+  "ta": "கிழக்கு",
+  "districts": [
+   {
+    "slug": "trincomalee",
+    "en": "Trincomalee",
+    "si": "ත්‍රිකුණාමලය",
+    "ta": "திருகோணமலை",
+    "towns": [
+     {
+      "en": "Kinniya",
+      "si": "Kinniya",
+      "ta": "Kinniya"
+     },
+     {
+      "en": "Kantale",
+      "si": "Kantale",
+      "ta": "Kantale"
+     },
+     {
+      "en": "Muttur",
+      "si": "Muttur",
+      "ta": "Muttur"
+     }
+    ]
+   },
+   {
+    "slug": "batticaloa",
+    "en": "Batticaloa",
+    "si": "මඩකලපුව",
+    "ta": "மட்டக்களப்பு",
+    "towns": [
+     {
+      "en": "Kattankudy",
+      "si": "Kattankudy",
+      "ta": "Kattankudy"
+     },
+     {
+      "en": "Eravur",
+      "si": "Eravur",
+      "ta": "Eravur"
+     },
+     {
+      "en": "Valaichchenai",
+      "si": "Valaichchenai",
+      "ta": "Valaichchenai"
+     }
+    ]
+   },
+   {
+    "slug": "ampara",
+    "en": "Ampara",
+    "si": "අම්පාර",
+    "ta": "அம்பாறை",
+    "towns": [
+     {
+      "en": "Kalmunai",
+      "si": "Kalmunai",
+      "ta": "Kalmunai"
+     },
+     {
+      "en": "Akkaraipattu",
+      "si": "Akkaraipattu",
+      "ta": "Akkaraipattu"
+     },
+     {
+      "en": "Sammanthurai",
+      "si": "Sammanthurai",
+      "ta": "Sammanthurai"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "en": "North Western",
+  "si": "වයඹ",
+  "ta": "வடமேற்கு",
+  "districts": [
+   {
+    "slug": "kurunegala",
+    "en": "Kurunegala",
+    "si": "කුරුණෑගල",
+    "ta": "குருநாகல்",
+    "towns": [
+     {
+      "en": "Kuliyapitiya",
+      "si": "Kuliyapitiya",
+      "ta": "Kuliyapitiya"
+     },
+     {
+      "en": "Narammala",
+      "si": "Narammala",
+      "ta": "Narammala"
+     },
+     {
+      "en": "Polgahawela",
+      "si": "Polgahawela",
+      "ta": "Polgahawela"
+     }
+    ]
+   },
+   {
+    "slug": "puttalam",
+    "en": "Puttalam",
+    "si": "පුත්තලම",
+    "ta": "புத்தளம்",
+    "towns": [
+     {
+      "en": "Chilaw",
+      "si": "Chilaw",
+      "ta": "Chilaw"
+     },
+     {
+      "en": "Wennappuwa",
+      "si": "Wennappuwa",
+      "ta": "Wennappuwa"
+     },
+     {
+      "en": "Marawila",
+      "si": "Marawila",
+      "ta": "Marawila"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "en": "North Central",
+  "si": "උතුරු මැද",
+  "ta": "வடமத்திய",
+  "districts": [
+   {
+    "slug": "anuradhapura",
+    "en": "Anuradhapura",
+    "si": "අනුරාධපුරය",
+    "ta": "அனுராதபுரம்",
+    "towns": [
+     {
+      "en": "Kekirawa",
+      "si": "Kekirawa",
+      "ta": "Kekirawa"
+     },
+     {
+      "en": "Medawachchiya",
+      "si": "Medawachchiya",
+      "ta": "Medawachchiya"
+     },
+     {
+      "en": "Eppawala",
+      "si": "Eppawala",
+      "ta": "Eppawala"
+     }
+    ]
+   },
+   {
+    "slug": "polonnaruwa",
+    "en": "Polonnaruwa",
+    "si": "පොළොන්නරුව",
+    "ta": "பொலன்னறுவை",
+    "towns": [
+     {
+      "en": "Kaduruwela",
+      "si": "Kaduruwela",
+      "ta": "Kaduruwela"
+     },
+     {
+      "en": "Hingurakgoda",
+      "si": "Hingurakgoda",
+      "ta": "Hingurakgoda"
+     },
+     {
+      "en": "Medirigiriya",
+      "si": "Medirigiriya",
+      "ta": "Medirigiriya"
+     }
+    ]
+   }
+  ]
+ }
+]

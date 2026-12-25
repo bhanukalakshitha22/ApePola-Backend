@@ -1,0 +1,274 @@
+[
+ {
+  "slug": "vegetables",
+  "en": "Vegetables & Fruits",
+  "si": "එළවළු සහ පලතුරු",
+  "ta": "காய்கறிகள் & பழங்கள்",
+  "food": false,
+  "fresh": true,
+  "children": [
+   {
+    "slug": "leafy-greens",
+    "en": "Leafy greens",
+    "si": "කොළ වර්ග",
+    "ta": "கீரை வகைகள்"
+   },
+   {
+    "slug": "up-country-veg",
+    "en": "Up-country veg",
+    "si": "උඩරට එළවළු",
+    "ta": "மலைநாட்டு காய்கறிகள்"
+   },
+   {
+    "slug": "tropical-fruits",
+    "en": "Tropical fruits",
+    "si": "පලතුරු",
+    "ta": "பழங்கள்"
+   },
+   {
+    "slug": "organic",
+    "en": "Organic",
+    "si": "කාබනික එළවළු",
+    "ta": "இயற்கை காய்கறிகள்"
+   }
+  ]
+ },
+ {
+  "slug": "handicrafts",
+  "en": "Handicrafts",
+  "si": "අත්කම් නිෂ්පාදන",
+  "ta": "கைவினைப் பொருட்கள்",
+  "food": false,
+  "fresh": false,
+  "children": [
+   {
+    "slug": "baskets",
+    "en": "Baskets",
+    "si": "කූඩ",
+    "ta": "கூடைகள்"
+   },
+   {
+    "slug": "wood-carving",
+    "en": "Wood carving",
+    "si": "දැව කැටයම්",
+    "ta": "மரச் சிற்பங்கள்"
+   },
+   {
+    "slug": "masks",
+    "en": "Masks",
+    "si": "Masks",
+    "ta": "Masks"
+   },
+   {
+    "slug": "pottery",
+    "en": "Pottery",
+    "si": "Pottery",
+    "ta": "Pottery"
+   }
+  ]
+ },
+ {
+  "slug": "food",
+  "en": "Homemade Food",
+  "si": "ගෙදර හැදූ ආහාර",
+  "ta": "வீட்டுத் தயாரிப்பு உணவு",
+  "food": true,
+  "fresh": false,
+  "children": [
+   {
+    "slug": "sweets",
+    "en": "Sweets",
+    "si": "රසකැවිලි",
+    "ta": "இனிப்புகள்"
+   },
+   {
+    "slug": "pickles-chutney",
+    "en": "Pickles & chutney",
+    "si": "අච්චාරු සහ චට්නි",
+    "ta": "ஊறுகாய் & சட்னி"
+   },
+   {
+    "slug": "kithul-products",
+    "en": "Kithul products",
+    "si": "කිතුල් නිෂ්පාදන",
+    "ta": "கித்துள் பொருட்கள்"
+   },
+   {
+    "slug": "snacks",
+    "en": "Snacks",
+    "si": "කෑම වර්ග",
+    "ta": "சிற்றுண்டிகள்"
+   }
+  ]
+ },
+ {
+  "slug": "clothing",
+  "en": "Clothing & Batik",
+  "si": "ඇඳුම් සහ බතික්",
+  "ta": "ஆடைகள் & பத்திக்",
+  "food": false,
+  "fresh": false,
+  "children": [
+   {
+    "slug": "batik",
+    "en": "Batik",
+    "si": "බතික්",
+    "ta": "பத்திக்"
+   },
+   {
+    "slug": "handloom",
+    "en": "Handloom",
+    "si": "Handloom",
+    "ta": "Handloom"
+   },
+   {
+    "slug": "kids-wear",
+    "en": "Kids wear",
+    "si": "Kids wear",
+    "ta": "Kids wear"
+   },
+   {
+    "slug": "sarongs",
+    "en": "Sarongs",
+    "si": "සරම්",
+    "ta": "சாரங்கள்"
+   }
+  ]
+ },
+ {
+  "slug": "spices",
+  "en": "Spices & Tea",
+  "si": "කුළුබඩු සහ තේ",
+  "ta": "மசாலா & தேநீர்",
+  "food": true,
+  "fresh": false,
+  "children": [
+   {
+    "slug": "whole-spices",
+    "en": "Whole spices",
+    "si": "කුළුබඩු",
+    "ta": "முழு மசாலாப் பொருட்கள்"
+   },
+   {
+    "slug": "spice-powders",
+    "en": "Spice powders",
+    "si": "කුඩු කළ කුළුබඩු",
+    "ta": "மசாலாத் தூள்கள்"
+   },
+   {
+    "slug": "ceylon-tea",
+    "en": "Ceylon tea",
+    "si": "ලංකා තේ",
+    "ta": "இலங்கை தேநீர்"
+   },
+   {
+    "slug": "herbal-tea",
+    "en": "Herbal tea",
+    "si": "Herbal tea",
+    "ta": "Herbal tea"
+   }
+  ]
+ },
+ {
+  "slug": "dairy",
+  "en": "Dairy & Eggs",
+  "si": "කිරි නිෂ්පාදන සහ බිත්තර",
+  "ta": "பால் பொருட்கள் & முட்டை",
+  "food": true,
+  "fresh": true,
+  "children": [
+   {
+    "slug": "curd",
+    "en": "Curd",
+    "si": "මී කිරි",
+    "ta": "தயிர்"
+   },
+   {
+    "slug": "ghee",
+    "en": "Ghee",
+    "si": "ගිතෙල්",
+    "ta": "நெய்"
+   },
+   {
+    "slug": "village-eggs",
+    "en": "Village eggs",
+    "si": "ගම් බිත්තර",
+    "ta": "நாட்டுக்கோழி முட்டைகள்"
+   },
+   {
+    "slug": "yoghurt",
+    "en": "Yoghurt",
+    "si": "Yoghurt",
+    "ta": "Yoghurt"
+   }
+  ]
+ },
+ {
+  "slug": "home",
+  "en": "Home & Living",
+  "si": "ගෘහ භාණ්ඩ",
+  "ta": "வீட்டு உபயோகப் பொருட்கள்",
+  "food": false,
+  "fresh": false,
+  "children": [
+   {
+    "slug": "coir-products",
+    "en": "Coir products",
+    "si": "කොහු නිෂ්පාදන",
+    "ta": "தேங்காய் நார் பொருட்கள்"
+   },
+   {
+    "slug": "clay-pots",
+    "en": "Clay pots",
+    "si": "Clay pots",
+    "ta": "Clay pots"
+   },
+   {
+    "slug": "decor",
+    "en": "Decor",
+    "si": "අලංකරණ භාණ්ඩ",
+    "ta": "அலங்காரப் பொருட்கள்"
+   },
+   {
+    "slug": "mats",
+    "en": "Mats",
+    "si": "Mats",
+    "ta": "Mats"
+   }
+  ]
+ },
+ {
+  "slug": "wellness",
+  "en": "Herbal & Wellness",
+  "si": "ඔසු සහ සෞඛ්‍ය",
+  "ta": "மூலிகை & ஆரோக்கியம்",
+  "food": false,
+  "fresh": false,
+  "children": [
+   {
+    "slug": "ayurvedic-oils",
+    "en": "Ayurvedic oils",
+    "si": "ආයුර්වේද තෙල්",
+    "ta": "ஆயுர்வேத எண்ணெய்கள்"
+   },
+   {
+    "slug": "herbal-soaps",
+    "en": "Herbal soaps",
+    "si": "ඔසු සබන්",
+    "ta": "மூலிகை சோப்புகள்"
+   },
+   {
+    "slug": "balms",
+    "en": "Balms",
+    "si": "Balms",
+    "ta": "Balms"
+   },
+   {
+    "slug": "natural-care",
+    "en": "Natural care",
+    "si": "Natural care",
+    "ta": "Natural care"
+   }
+  ]
+ }
+]
