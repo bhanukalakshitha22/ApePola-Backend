@@ -57,7 +57,7 @@ export class CustomOrdersService {
     const details = await this.details(userId, d, s.minQty, s.options);
     const saved: { fileKey: string; name: string }[] = [];
     try {
-      for (const f of files) saved.push({ fileKey: await this.storage.save('private', 'custom-requests', f, 'document'), name: fileName(f.originalname) });
+      for (const f of files) saved.push({ fileKey: await this.storage.save('private', 'custom-requests', f, 'document'), name: fileName(f.name) });
       const id = await this.tx.run(async () => {
         await this.tx.lock(`custom:${userId}`);
         if ((await this.custom.open(userId)) >= MAX_OPEN) throw new ConflictException({ code: 'TOO_MANY_REQUESTS', message: `You can have up to ${MAX_OPEN} open requests.` });
@@ -72,7 +72,7 @@ export class CustomOrdersService {
       throw e;
     }
   }
-  async mine(userId: string, f: CustomFilterDto) { const [rows, total] = await this.custom.list({ userId }, f); return paged(await this.views(rows, 'customer'), total, f); }
+  async mine(userId: string, f: CustomFilterDto) { const [rows, total] = await this.custom.list({ userId }, f); return { ...paged(await this.views(rows, 'customer'), total, f), counts: await this.custom.counts({ userId }) }; }
   async one(userId: string, id: string) {
     const r = await this.custom.byId(id);
     const side = r?.userId === userId ? 'customer' : r && (await this.ownerOf(r.storeId)) === userId ? 'seller' : null;
@@ -156,7 +156,7 @@ export class CustomOrdersService {
   }
 
   // ---- the shop ----
-  async ofShop(userId: string, f: CustomFilterDto) { const [rows, total] = await this.custom.list({ storeId: await this.storeOf(userId) }, f); return paged(await this.views(rows, 'seller'), total, f); }
+  async ofShop(userId: string, f: CustomFilterDto) { const who = { storeId: await this.storeOf(userId) }; const [rows, total] = await this.custom.list(who, f); return { ...paged(await this.views(rows, 'seller'), total, f), counts: await this.custom.counts(who) }; }
   /** One at a time (CUS-03). */
   ask(userId: string, id: string, text: string) {
     return this.asSeller(userId, id, async ({ r, shown }) => {
@@ -267,7 +267,8 @@ export class CustomOrdersService {
           delivery: { method: live.deliveryMethod, charge: live.deliveryCharge, time: live.deliveryTime, courier: couriers.find((c) => c.id === live.courierId)?.name ?? null, pickup: places.find((x) => x.id === live.pickupLocationId) ?? null },
           ...(side === 'seller' ? await this.earnings(r.storeId, live) : offerTotals(live)),
         },
-        orderNumber: order?.number ?? null, history: events.filter((e) => e.requestId === r.id).map((e) => ({ by: e.userId === r.userId ? 'customer' : 'seller', step: e.step, text: e.text, at: e.createdAt })),
+        // An order that was not paid in time is gone, and a new one can be placed.
+        orderNumber: order && order.state !== 'cancelled' ? order.number : null, history: events.filter((e) => e.requestId === r.id).map((e) => ({ by: e.userId === r.userId ? 'customer' : 'seller', step: e.step, text: e.text, at: e.createdAt })),
       });
     }
     return out;

@@ -1,0 +1,51 @@
+# The Azure server: website, backend, background jobs and Redis. The database and the files are in Azure.
+# GitHub Actions copies this file to /opt/apepola. Change it here, not on the server.
+name: apepola
+x-logs: &logs { driver: json-file, options: { max-size: 10m, max-file: "5" } }
+x-backend: &backend
+  image: ${API_IMAGE:-ghcr.io/bhanukalakshitha22/apepola-backend:latest}
+  env_file: .env
+  environment:
+    NODE_ENV: production
+    PORT: 4000
+    TRUST_PROXY: 1
+    REDIS_URL: redis://redis:6379
+    WEB_URL: https://${SITE_HOST:?Set SITE_HOST in .env}
+    API_URL: https://${API_HOST:-${SITE_HOST}}
+  logging: *logs
+services:
+  caddy: # the only part that the internet reaches. It gets the HTTPS certificate by itself.
+    image: caddy:2-alpine
+    environment: { SITE_HOST: "${SITE_HOST}", API_HOST: "${API_HOST:-http://not-used.localhost}", SEARCH_ENGINES: "${SEARCH_ENGINES:-off}" }
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes: [./Caddyfile:/etc/caddy/Caddyfile:ro, caddy-data:/data, caddy-config:/config]
+    restart: unless-stopped
+    logging: *logs
+  web:
+    image: ${WEB_IMAGE:-ghcr.io/bhanukalakshitha22/apepola-frontend:latest}
+    environment: { API_URL: "http://api:4000/api" } # the short way, inside the server
+    healthcheck: { test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/robots.txt').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"], interval: 5s, timeout: 5s, retries: 12 }
+    restart: unless-stopped
+    logging: *logs
+  api:
+    <<: *backend
+    depends_on: { redis: { condition: service_healthy } }
+    healthcheck: { test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"], interval: 5s, timeout: 5s, retries: 20 }
+    restart: unless-stopped
+  worker: # same image, other start file
+    <<: *backend
+    command: node dist/worker.js
+    depends_on: { redis: { condition: service_healthy } }
+    restart: unless-stopped
+  migrate: # updates the tables, then stops. Only the deployment starts it.
+    <<: *backend
+    profiles: [tools]
+    command: node dist/database/migrate.js
+  redis: # no port to the outside
+    image: redis:7-alpine
+    command: redis-server --appendonly yes --maxmemory-policy noeviction
+    volumes: [redis-data:/data]
+    healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 3s, retries: 20 }
+    restart: unless-stopped
+    logging: *logs
+volumes: { caddy-data: {}, caddy-config: {}, redis-data: {} }

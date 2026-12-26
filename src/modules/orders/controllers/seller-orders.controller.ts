@@ -1,9 +1,7 @@
-import { Body, Controller, Get, Header, HttpCode, Param, ParseUUIDPipe, Post, Query, UploadedFile, UseInterceptors } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { Body, Controller, Get, Header, HttpCode, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { AuthUser } from '../../../common/auth-user.js';
 import { CurrentUser } from '../../../common/decorators/index.js';
 import { ReasonDto } from '../../../common/dtos/page.dto.js';
-import type { Upload } from '../../../services/storage/storage.service.js';
 import { DeliveredDto, LanguageDto, OrderFilterDto, SendParcelDto } from '../dtos/orders.dto.js';
 import { OrderDocumentsService } from '../services/order-documents.service.js';
 import { SellerOrdersService } from '../services/seller-orders.service.js';
@@ -26,9 +24,8 @@ export class SellerOrdersController {
   /** For own delivery and couriers. Also to try again after a failed delivery. */
   @Post(':id/send') @HttpCode(200) send(@CurrentUser() me: AuthUser, @Id() id: string, @Body() dto: SendParcelDto) { return this.orders.send(me.id, id, dto?.trackingNumber); }
   @Post(':id/failed') @HttpCode(200) failed(@CurrentUser() me: AuthUser, @Id() id: string, @Body() dto: ReasonDto) { return this.orders.failed(me.id, id, dto.reason); }
-  /** JSON with "code" or "receivedBy", or form data with a photo as "file". */
-  @Post(':id/delivered') @HttpCode(200) @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 10 * 1024 * 1024, files: 1 } }))
-  delivered(@CurrentUser() me: AuthUser, @Id() id: string, @Body() dto: DeliveredDto, @UploadedFile() file?: Upload) { return this.orders.delivered(me.id, id, dto ?? {}, file); }
+  /** One proof: "code", "receivedBy", or a photo as "fileKey". */
+  @Post(':id/delivered') @HttpCode(200) delivered(@CurrentUser() me: AuthUser, @Id() id: string, @Body() dto: DeliveredDto) { return this.orders.delivered(me.id, id, dto ?? {}); }
   /** After accepting. Also the way to agree when the customer asks to cancel. */
   @Post(':id/cancel') @HttpCode(200) cancel(@CurrentUser() me: AuthUser, @Id() id: string, @Body() dto: ReasonDto) { return this.orders.cancel(me.id, id, dto.reason); }
   @Post(':id/refuse-cancel') @HttpCode(200) refuse(@CurrentUser() me: AuthUser, @Id() id: string, @Body() dto: ReasonDto) { return this.orders.refuseCancel(me.id, id, dto.reason); }

@@ -3,7 +3,7 @@ import { CheckoutService } from '../src/modules/checkout/services/checkout.servi
 import { OrderClockService } from '../src/modules/orders/services/order-clock.service.js';
 import { PlanEndsService } from '../src/modules/products/services/plan-ends.service.js';
 import { LedgerService } from '../src/modules/settlements/services/ledger.service.js';
-import { PNG, start, type World } from './helpers.js';
+import { start, type World, putFile, withFile } from './helpers.js';
 import { shopKit, type User } from './shop.js';
 
 const RATNAPURA = 7;
@@ -84,7 +84,7 @@ describe('Payments, refunds and payouts (PAY, SET, SUB)', () => {
   async function deliver(u: User, id: string) {
     await act(u, id, 'accept').expect(200);
     await act(u, id, 'send').expect(200);
-    await u.call('post', `/seller/orders/${id}/delivered`).attach('file', PNG, 'a.png').expect(200);
+    await u.call('post', `/seller/orders/${id}/delivered`).send({ fileKey: await putFile(u) }).expect(200);
   }
   const clock = () => w.app.get(OrderClockService).run();
   async function returnOver(id: string) { await w.db.query(`UPDATE suborders SET return_until = now() - interval '2 seconds' WHERE id = $1`, [id]); await clock(); }
@@ -101,6 +101,11 @@ describe('Payments, refunds and payouts (PAY, SET, SUB)', () => {
     expect((await pay(o).expect(200)).body.reference).toBe(p.reference);
     expect((await nimal.call('post', `/me/orders/${o.number}/pay`).send({ method: 'card' }).expect(400)).body.code).toBe('PHONE_NEEDED');
     await pay(o, 'cash').expect(400);
+    expect((await pay(o, 'card', { language: 'si' }).expect(200)).body.form.fields.return_url).toMatch(new RegExp(`/si/order-success/${o.number}$`));
+    // Looking at the bank account does not change how the order is paid.
+    expect((await nimal.call('get', `/me/orders/${o.number}/bank-account`).expect(200)).body).toMatchObject({ amount: o.total, writeOnTransfer: o.number, bankAccount: { accountNumber: '1000200030' } });
+    expect((await nimal.call('get', `/me/orders/${o.number}`)).body.payment.method).toBe('card');
+    await craft.call('get', `/me/orders/${o.number}/bank-account`).expect(404);
     await craft.call('post', `/me/orders/${o.number}/pay`).send({ method: 'card', phone: '0771234567' }).expect(404);
     await w.http().post(`/api/me/orders/${o.number}/pay`).send({ method: 'card' }).expect(401);
   });
@@ -179,10 +184,10 @@ describe('Payments, refunds and payouts (PAY, SET, SUB)', () => {
   });
 
   it('checks bank slips, and takes each bank reference only once (PAY-06)', async () => {
-    const upload = (o: any, u = nimal) => u.call('post', `/me/orders/${o.number}/slip`).attach('file', PNG, 'slip.png');
+    const upload = (o: any, u = nimal) => withFile(u, (fileKey) => u.call('post', `/me/orders/${o.number}/slip`).send({ fileKey }));
     const slipOf = async (o: any) => (await finance.call('get', '/admin/slips?status=waiting&size=100').expect(200)).body.items.find((s: any) => s.orderNumber === o.number);
     const [a, b] = [await order('bank'), await order('bank')];
-    await nimal.call('post', `/me/orders/${a.number}/slip`).attach('file', Buffer.from('<html>'), 'a.png').expect(400);
+    await nimal.call('post', `/me/orders/${a.number}/slip`).send({ fileKey: await putFile(nimal, Buffer.from('<html>')) }).expect(400);
     await upload(a, craft).expect(404);
     const twice = await Promise.all([upload(a), upload(a)]);
     expect(twice.map((r) => r.status).sort()).toEqual([200, 409]);
@@ -191,6 +196,8 @@ describe('Payments, refunds and payouts (PAY, SET, SUB)', () => {
     await clock();
     expect((await see(a)).payment.status).toBe('checking');
     const s = await slipOf(a);
+    expect(s).toMatchObject({ customer: { name: expect.any(String) }, orderCancelled: false, reviewer: null });
+    expect(s.fileKey).toBeUndefined();
     await admin.call('get', '/admin/slips').expect(403);
     await nimal.call('post', `/admin/slips/${s.id}/approve`).send({ bankReference: 'BOC1' }).expect(403);
     const link = (await finance.call('get', `/admin/slips/${s.id}/file`).expect(200)).body.url;
@@ -208,7 +215,10 @@ describe('Payments, refunds and payouts (PAY, SET, SUB)', () => {
     expect((await finance.call('post', `/admin/slips/${(await slipOf(b)).id}/approve`).send({ bankReference: 'boc123456' }).expect(409)).body.code).toBe('REFERENCE_USED');
     // The customer cancels while finance checks. The money still goes back.
     await nimal.call('post', `/me/orders/${b.number}/cancel`).expect(200);
+    expect((await slipOf(b)).orderCancelled).toBe(true);
     await finance.call('post', `/admin/slips/${(await slipOf(b)).id}/approve`).send({ bankReference: 'BOC999' }).expect(200);
+    const [last] = (await finance.call('get', '/admin/slips?status=approved').expect(200)).body.items;
+    expect(last).toMatchObject({ orderNumber: b.number, bankReference: 'BOC999', reviewer: expect.any(String) });
     const [r] = await refundsOf(b.id);
     expect(r).toMatchObject({ method: 'bank', status: 'account_needed', reason: 'LATE', amount: '7400.00' });
 
@@ -217,9 +227,20 @@ describe('Payments, refunds and payouts (PAY, SET, SUB)', () => {
     await craft.call('put', `/me/refunds/${r.id}/bank-account`).send(account).expect(404);
     await nimal.call('put', `/me/refunds/${r.id}/bank-account`).send(account).expect(200);
     await finance.call('post', `/admin/refunds/${r.id}/paid`).send({ bankReference: 'OUT1234' }).expect(409);
+    const row = async (status: string) => (await finance.call('get', `/admin/refunds?status=${status}&size=100`).expect(200)).body;
+    const todo = await row('requested');
+    expect(todo.counts.requested).toBeGreaterThan(0);
+    expect(todo.items.find((x: any) => x.id === r.id)).toMatchObject({ orderNumber: b.number, parcelNumber: null, customer: { name: expect.any(String) }, bankAccount: { accountNumber: '12345678' } });
+    await finance.call('post', `/admin/refunds/${r.id}/use-bank`).expect(409);
+    await finance.call('post', `/admin/refunds/${r.id}/approve`).expect(200);
+    // The money is on its way, so the buyer cannot change the account. When the bank refuses it, the buyer gives another one.
+    await nimal.call('put', `/me/refunds/${r.id}/bank-account`).send(account).expect(409);
+    await finance.call('post', `/admin/refunds/${r.id}/failed`).send({ reason: 'No such account' }).expect(200);
+    expect((await finance.call('post', `/admin/refunds/${r.id}/use-bank`).expect(200)).body).toMatchObject({ status: 'account_needed', bankAccount: null, problem: null });
+    await nimal.call('put', `/me/refunds/${r.id}/bank-account`).send(account).expect(200);
     await finance.call('post', `/admin/refunds/${r.id}/approve`).expect(200);
     await finance.call('post', `/admin/refunds/${r.id}/paid`).send({ bankReference: 'OUT1234' }).expect(200);
-    expect((await nimal.call('get', '/me/refunds')).body.find((x: any) => x.id === r.id)).toMatchObject({ status: 'paid', last4: '5678' });
+    expect((await nimal.call('get', '/me/refunds')).body.find((x: any) => x.id === r.id)).toMatchObject({ status: 'paid', last4: '5678', orderId: expect.any(String) });
     expect(payhere.refunds).toEqual([]);
   });
 
@@ -356,6 +377,10 @@ describe('Payments, refunds and payouts (PAY, SET, SUB)', () => {
     await go(second.id, 'start').expect(200);
     await go(second.id, 'paid', { bankReference: 'TRF-100' }).expect(200);
     await go(second.id, 'reject', { reason: 'x' }).expect(409);
+    expect((await home.call('get', '/seller/balance')).body).toMatchObject({ onTheWay: '0.00', paidOut: '5695.39', smallestPayout: '1000.00' });
+    const paid = (await finance.call('get', '/admin/payouts?status=paid').expect(200)).body;
+    expect(paid.items[0]).toMatchObject({ id: second.id, handler: expect.any(String), account: { isActive: true } });
+    expect(paid.counts).toMatchObject({ paid: 1, rejected: 1 });
     expect(await balance(home)).toEqual(['0.00', '0.00']);
     const seen = (await home.call('get', '/seller/payouts').expect(200)).body.items;
     expect(seen[0]).toMatchObject({ status: 'paid', bankReference: 'TRF100', account: { last4: '5678' } });
@@ -366,6 +391,10 @@ describe('Payments, refunds and payouts (PAY, SET, SUB)', () => {
     await w.app.get(RolesService).change(null, craft.id, 'finance' as never, true);
     const own = (await finance.call('get', '/admin/payouts?status=requested')).body.items.find((p: any) => p.storeId === craftStore);
     expect((await craft.call('post', `/admin/payouts/${own.id}/start`).expect(403)).body.code).toBe('OWN_PAYOUT');
+    // One bank transfer pays one payout.
+    await go(own.id, 'start').expect(200);
+    expect((await go(own.id, 'paid', { bankReference: 'trf 100' }).expect(409)).body.code).toBe('REFERENCE_USED');
+    expect((await craft.call('get', '/seller/balance')).body.onTheWay).toBe('1000.00');
     await nimal.call('get', '/seller/balance').expect(404);
     // Every balance is exactly the sum of its lines, and never below zero.
     expect(await w.db.query('SELECT store_id FROM ledger_entries GROUP BY store_id HAVING sum(amount) < 0')).toEqual([]);
@@ -410,6 +439,7 @@ describe('Payments, refunds and payouts (PAY, SET, SUB)', () => {
     await tell(message(second.reference, second.amount)).expect(200);
     const [last] = await w.db.query('SELECT * FROM subscriptions WHERE business_id = $1 AND ends_at IS NOT NULL ORDER BY ends_at DESC LIMIT 1', [businessId]);
     expect([+last.starts_at, last.price_paid]).toEqual([end, '2000.00']);
+    expect(Date.parse((await now()).endsAt)).toBe(+last.ends_at); // the seller sees the whole time that is paid
 
     const first = (await kit.live({ price: 100 }, seller)).id;
     const ids = [first];

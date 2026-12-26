@@ -1,21 +1,21 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, UploadedFiles, UseInterceptors } from '@nestjs/common';
-import { FilesInterceptor } from '@nestjs/platform-express';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { AuthUser } from '../../../common/auth-user.js';
 import { CurrentUser, RequireRoles } from '../../../common/decorators/index.js';
-import type { SentFile } from '../../../common/files.js';
+import { sentBy } from '../../../common/files.js';
 import { ReasonDto } from '../../../common/dtos/page.dto.js';
-import { AgreeDto, AskReturnDto, ClaimFilterDto, ClaimPaidDto, ReceivedDto, ReplacementDto, ReturnFilterDto, SellerAnswerDto, StaffReturnFilterDto, SupportDecisionDto } from '../dtos/returns.dto.js';
+import { AgreeDto, AskReturnDto, ClaimFilterDto, ClaimPaidDto, ReceivedDto, ReplacementDto, ReturnFilterDto, ReturnOptionsDto, SellerAnswerDto, StaffReturnFilterDto, SupportDecisionDto } from '../dtos/returns.dto.js';
 import { ReturnsService } from '../services/returns.service.js';
 import { ReturnSupportService } from '../services/return-support.service.js';
 
 const Id = (name = 'id') => Param(name, ParseUUIDPipe);
-const Files = () => UseInterceptors(FilesInterceptor('files', 5, { limits: { fileSize: 10 * 1024 * 1024 } }));
 
 @Controller('me/returns')
 export class MyReturnsController {
   constructor(private readonly returns: ReturnsService) {}
-  @Post() @Files() ask(@CurrentUser() me: AuthUser, @Body() dto: AskReturnDto, @UploadedFiles() files?: SentFile[]) { return this.returns.ask(me.id, dto, files); }
+  @Post() ask(@CurrentUser() me: AuthUser, @Body() dto: AskReturnDto) { return this.returns.ask(me.id, dto, sentBy(me.id, dto.files)); }
   @Get() list(@CurrentUser() me: AuthUser, @Query() f: ReturnFilterDto) { return this.returns.mine(me.id, f); }
+  /** The products of a parcel, and until when each one can be returned. */
+  @Get('options') options(@CurrentUser() me: AuthUser, @Query() q: ReturnOptionsDto) { return this.returns.options(me.id, q.parcelId); }
   @Get(':id') one(@CurrentUser() me: AuthUser, @Id() id: string) { return this.returns.one(me.id, id); }
   /** A link that works for 5 minutes. */
   @Get(':id/files/:fileId') file(@CurrentUser() me: AuthUser, @Id() id: string, @Id('fileId') fileId: string) { return this.returns.file(me.id, id, fileId); }
@@ -30,7 +30,7 @@ export class SellerReturnsController {
   @Get() list(@CurrentUser() me: AuthUser, @Query() f: ReturnFilterDto) { return this.returns.ofShop(me.id, f); }
   @Get(':id') one(@CurrentUser() me: AuthUser, @Id() id: string) { return this.returns.one(me.id, id); }
   @Get(':id/files/:fileId') file(@CurrentUser() me: AuthUser, @Id() id: string, @Id('fileId') fileId: string) { return this.returns.file(me.id, id, fileId); }
-  @Post(':id/answer') @HttpCode(200) @Files() answer(@CurrentUser() me: AuthUser, @Id() id: string, @Body() dto: SellerAnswerDto, @UploadedFiles() files?: SentFile[]) { return this.returns.answer(me.id, id, dto, files); }
+  @Post(':id/answer') @HttpCode(200) answer(@CurrentUser() me: AuthUser, @Id() id: string, @Body() dto: SellerAnswerDto) { return this.returns.answer(me.id, id, dto, sentBy(me.id, dto.files)); }
   @Post(':id/received') @HttpCode(200) received(@CurrentUser() me: AuthUser, @Id() id: string, @Body() dto: ReceivedDto) { return this.returns.received(me.id, id, dto); }
   @Post(':id/replacement-sent') @HttpCode(200) replaced(@CurrentUser() me: AuthUser, @Id() id: string, @Body() dto: ReplacementDto) { return this.returns.replacementSent(me.id, id, dto.trackingNumber); }
 }

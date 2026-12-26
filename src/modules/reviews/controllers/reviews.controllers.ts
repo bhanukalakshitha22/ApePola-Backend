@@ -2,7 +2,7 @@ import { Body, Controller, Get, HttpCode, Param, ParseEnumPipe, ParseUUIDPipe, P
 import { AuthUser } from '../../../common/auth-user.js';
 import { CurrentUser, Public, RequireRoles } from '../../../common/decorators/index.js';
 import { PageDto, ReasonDto } from '../../../common/dtos/page.dto.js';
-import { ReplyDto, ReviewDto, ReviewFilterDto, ReviewListDto } from '../dtos/reviews.dto.js';
+import { ReplyDto, ReviewDto, ReviewFilterDto, ReviewListDto, ShopReviewsDto } from '../dtos/reviews.dto.js';
 import { ReviewKind } from '../enums/reviews.enums.js';
 import { ModerationService } from '../services/moderation.service.js';
 import { ReviewsService } from '../services/reviews.service.js';
@@ -23,7 +23,7 @@ export class ReviewsController {
   @Get('me/reviews') mine(@CurrentUser() me: AuthUser, @Query() p: PageDto) { return this.reviews.mine(me.id, p); }
   @Get('me/reviews/to-write') toWrite(@CurrentUser() me: AuthUser) { return this.reviews.toWrite(me.id); }
   @Post('me/reviews') @HttpCode(204) write(@CurrentUser() me: AuthUser, @Body() dto: ReviewDto) { return this.reviews.write(me.id, dto); }
-  @Get('seller/reviews') shop(@CurrentUser() me: AuthUser, @Query() p: PageDto) { return this.reviews.ofMyShop(me.id, p); }
+  @Get('seller/reviews') shop(@CurrentUser() me: AuthUser, @Query() p: ShopReviewsDto) { return this.reviews.ofMyShop(me.id, p); }
   @Post('seller/reviews/:id/reply') @HttpCode(204) reply(@CurrentUser() me: AuthUser, @Id() id: string, @Body() dto: ReplyDto) { return this.reviews.reply(me.id, id, dto.text); }
   @Post('reviews/:kind/:id/report') @HttpCode(204) report(@CurrentUser() me: AuthUser, @Kind() kind: ReviewKind, @Id() id: string, @Body() dto: ReasonDto) { return this.reviews.report(me.id, kind, id, dto.reason); }
 }

@@ -72,7 +72,7 @@ describe('Ratings, files and reports', () => {
   it('shows the average with one decimal, and nothing without reviews', () => {
     expect([rating({ reviewCount: 0, reviewStars: 0 }), rating({ reviewCount: 3, reviewStars: 14 })]).toEqual([{ average: null, count: 0 }, { average: 4.7, count: 3 }]);
   });
-  it('cleans file names', () => { expect([fileName('../a:b.png'), fileName(Buffer.from('අපේ.pdf').toString('latin1'))]).toEqual(['.._a_b.png', 'අපේ.pdf']); });
+  it('cleans file names', () => { expect([fileName('../a:b.png'), fileName('අපේ.pdf'), fileName()]).toEqual(['.._a_b.png', 'අපේ.pdf', 'file']); });
   it('uses the last 30 days, and refuses wrong dates', () => {
     expect(period(undefined, undefined, now)).toEqual({ from: '2026-11-26', to: '2026-12-25' });
     for (const [a, b] of [['2026-12-02', '2026-12-01'], ['2020-01-01', '2026-01-01']]) expect(() => period(a, b)).toThrow();

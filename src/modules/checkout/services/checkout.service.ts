@@ -39,7 +39,15 @@ export class CheckoutService {
     });
     const about = { method: dto.method, reference: payment.reference, amount: payment.amount, payBefore: order.payBefore };
     if (!buyer) return { ...about, bankAccount: bankAccount(), writeOnTransfer: order.number };
-    return { ...about, form: this.form(payment, `ApePola order ${order.number}`, buyer, `/order-success/${order.number}`, `/account/orders/${order.number}`) };
+    const pages = dto.language && dto.language !== 'en' ? `/${dto.language}` : '';
+    return { ...about, form: this.form(payment, `ApePola order ${order.number}`, buyer, `${pages}/order-success/${order.number}`, `${pages}/account/orders/${order.number}`) };
+  }
+  /** Only shows the account again. It never changes the order, unlike `payOrder`. */
+  async bankTransfer(userId: string, number: string) {
+    const order = await this.orders.one(userId, number);
+    const account = bankAccount();
+    if (!account) throw new ServiceUnavailableException({ code: 'METHOD_OFF', message: 'This payment method is not possible now.' });
+    return { amount: order.total, bankAccount: account, writeOnTransfer: order.number };
   }
   async ofOrder(userId: string, number: string) { return this.payments.ofOrder((await this.orders.one(userId, number)).id); }
 

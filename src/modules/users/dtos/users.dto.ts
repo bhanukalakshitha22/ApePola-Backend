@@ -19,5 +19,5 @@ export class AddressDto {
 }
 export class UserFilterDto extends PageDto {
   @IsOptional() @Trim() @IsString() @MaxLength(100) q?: string;
-  @IsOptional() @IsIn(['active', 'suspended']) status?: 'active' | 'suspended';
+  @IsOptional() @IsIn(['active', 'suspended', 'staff']) status?: 'active' | 'suspended' | 'staff';
 }

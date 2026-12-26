@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { OrderClockService } from '../src/modules/orders/services/order-clock.service.js';
 import { OrdersService } from '../src/modules/orders/services/orders.service.js';
-import { PNG, type World } from './helpers.js';
+import { putFile, type World } from './helpers.js';
 import type { User } from './shop.js';
 
 export const RATNAPURA = 7;
@@ -27,7 +27,7 @@ export function paidKit(w: World) {
     const act = (what: string, body = {}) => u.call('post', `/seller/orders/${parcelId}/${what}`).send(body).expect(200);
     if ((await u.call('get', `/seller/orders/${parcelId}`)).body.status === 'placed') await act('accept');
     await act('send', { trackingNumber });
-    await u.call('post', `/seller/orders/${parcelId}/delivered`).attach('file', PNG, 'a.png').expect(200);
+    await u.call('post', `/seller/orders/${parcelId}/delivered`).send({ fileKey: await putFile(u) }).expect(200);
   }
   const ago = (parcelId: string, hours: number) => w.db.query(`UPDATE suborders SET delivered_at = delivered_at - $2 * interval '1 hour', return_until = return_until - $2 * interval '1 hour' WHERE id = $1`, [parcelId, hours]);
   const clock = () => w.app.get(OrderClockService).run();

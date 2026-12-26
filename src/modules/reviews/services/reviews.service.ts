@@ -9,7 +9,7 @@ import { ApplicationsService } from '../../sellers/services/applications.service
 import { StoresService } from '../../stores/services/stores.service.js';
 import { UsersService } from '../../users/services/users.service.js';
 import { BusinessReviewsService } from '../../wholesale-orders/services/business-reviews.service.js';
-import type { ReviewDto, ReviewListDto } from '../dtos/reviews.dto.js';
+import type { ReviewDto, ReviewListDto, ShopReviewsDto } from '../dtos/reviews.dto.js';
 import { ReviewKind, ReviewSort } from '../enums/reviews.enums.js';
 import type { ProductReview } from '../models/reviews.models.js';
 import { ReviewsRepository } from '../repository/reviews.repository.js';
@@ -37,7 +37,8 @@ export class ReviewsService {
   /** Also hidden ones, with the reason (REV-05). */
   async mine(userId: string, p: PageDto) {
     const [rows, total] = await this.reviews.ofUser(userId, (p.page - 1) * p.size, p.size);
-    return paged(await this.withProducts(rows, (r) => ({ parcelId: r.suborderId, removed: !!r.hiddenAt, removedReason: r.hiddenReason })), total, p);
+    const shops = await this.stores.names([...new Set(rows.map((r) => r.storeId))]);
+    return paged(await this.withProducts(rows, (r) => ({ parcelId: r.suborderId, shop: shops.find((s) => s.id === r.storeId)!.name, removed: !!r.hiddenAt, removedReason: r.hiddenReason })), total, p);
   }
   async toWrite(userId: string) {
     const rows = await this.reviews.toWrite(userId);
@@ -59,11 +60,13 @@ export class ReviewsService {
   }
 
   // ---- the shop ----
-  async ofMyShop(userId: string, p: PageDto) {
+  async ofMyShop(userId: string, p: ShopReviewsDto) {
     const storeId = await this.storeOf(userId);
-    const [rows, total] = await this.reviews.visible({ storeId }, ReviewSort.Newest, (p.page - 1) * p.size, p.size);
+    const skip = (p.page - 1) * p.size;
+    const open = await this.reviews.toAnswer(storeId, skip, p.size), all = await this.reviews.visible({ storeId }, ReviewSort.Newest, skip, p.size);
+    const [rows, total] = p.list ? open : all;
     const names = await this.public(rows);
-    return paged(await this.withProducts(rows, (_r, i) => ({ by: names[i].by })), total, p);
+    return { ...paged(await this.withProducts(rows, (_r, i) => ({ by: names[i].by })), total, p), counts: { 'to-answer': open[1], all: all[1] } };
   }
   /** Once (REV-03). */
   async reply(userId: string, id: string, text: string) {

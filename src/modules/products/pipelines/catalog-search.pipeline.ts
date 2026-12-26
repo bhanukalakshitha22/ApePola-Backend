@@ -3,7 +3,7 @@ import type { CatalogFilterDto } from '../dtos/catalog.dto.js';
 import { LIMITED } from '../services/availability.js';
 
 export type CatalogRow = {
-  id: string; subcategory: string; category: string; fresh: boolean;
+  id: string; subcategory: string; category: string; fresh: boolean; soldCount: number;
   store: { id: string; slug: string; name: string; badge: string; districtId: number; townId: number | null; isClosed: boolean };
 };
 
@@ -20,11 +20,14 @@ JOIN categories m ON m.id = c.parent_id AND NOT m.is_restricted
 JOIN product_availability a ON a.product_id = p.id
 CROSS JOIN LATERAL (SELECT min(coalesce(o.price, p.discount_price, p.price)) AS price, sum(o.stock - o.reserved) AS stock FROM product_variants o WHERE o.product_id = p.id AND o.removed_at IS NULL) v
 WHERE p.status = 'live' AND p.removed_at IS NULL`;
-export const ROWS = `SELECT p.id, c.slug AS subcategory, m.slug AS category, (c.is_fresh OR m.is_fresh) AS fresh,
+export const ROWS = `SELECT p.id, c.slug AS subcategory, m.slug AS category, (c.is_fresh OR m.is_fresh) AS fresh, p.sold_count AS "soldCount",
   json_build_object('id', s.id, 'slug', s.slug, 'name', s.name, 'badge', s.badge, 'districtId', s.district_id, 'townId', s.town_id, 'isClosed', s.is_closed) AS store ${VISIBLE}`;
 /** Only the IDs, so a search through thousands of products stays fast (QLT-01). */
 export const FOUND = `SELECT p.id, count(*) OVER ()::int AS total ${VISIBLE}`;
 export const TOTAL = `SELECT count(*)::int AS total ${VISIBLE}`;
+
+export type AreaRow = { districtId: number; category: string; subcategory: string; products: number };
+export const AREAS = `SELECT s.district_id AS "districtId", m.slug AS category, c.slug AS subcategory, count(*)::int AS products ${VISIBLE} GROUP BY 1, 2, 3 ORDER BY 1, 2, 3`;
 
 export function catalogSearch(f: CatalogFilterDto, month: number) {
   const params: unknown[] = [];

@@ -145,6 +145,22 @@ describe('Accounts (AUTH)', () => {
     await u.call('get', '/admin/bank-accounts').expect(403);
   });
 
+  it('finds people and what was done, with names (ADM-02, ADM-03)', async () => {
+    const [admin, u] = [await w.user('Dilani Search', 'admin'), await w.user('Ruwan Search', 'finance', 'support')];
+    await w.db.query(`UPDATE users SET phone = '94779998877' WHERE id = $1`, [u.id]);
+    const people = async (q: string) => (await admin.call('get', `/admin/users?${q}`).expect(200)).body.items;
+    expect(await people('q=077%20999%208877')).toMatchObject([{ id: u.id, roles: ['finance', 'support'] }]);
+    expect((await people('q=search&status=staff')).map((x: any) => x.id).toSorted()).toEqual([admin.id, u.id].toSorted());
+    expect(JSON.stringify(await people('q=search'))).not.toContain('assword');
+    await admin.call('post', `/admin/users/${u.id}/suspend`).send({ reason: 'Left the company' }).expect(200);
+    const today = new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10);
+    const log = async (q: string) => (await admin.call('get', `/admin/audit-logs?${q}`).expect(200)).body;
+    expect((await log(`q=dilani%20search&entityType=user&from=${today}&to=${today}`)).items).toMatchObject([{ action: 'user.suspend', byName: 'Dilani Search', about: 'Ruwan Search', reason: 'Left the company' }]);
+    expect((await log(`entityId=${u.id}&to=2020-01-01`)).total).toBe(0);
+    expect((await log('size=100')).items.length).toBeGreaterThan(0);
+    await admin.call('get', '/admin/audit-logs?from=yesterday').expect(400);
+  });
+
   it('never changes or deletes the audit log (ADM-03)', async () => {
     await expect(w.db.query(`UPDATE audit_log SET reason = 'changed'`)).rejects.toThrow(/cannot be changed/);
     await expect(w.db.query('DELETE FROM audit_log')).rejects.toThrow(/cannot be changed/);

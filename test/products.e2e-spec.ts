@@ -35,11 +35,15 @@ describe('Products (PRD, INV, SRC, SUB-03)', () => {
 
     const check = await checkOf(made.id);
     const asked = (await admin.call('get', `/admin/product-checks/${check.id}`).expect(200)).body;
-    expect(asked).toMatchObject({ kind: 'new', now: null, asked: { images: [b.url, a.url] } });
+    expect(asked).toMatchObject({ kind: 'new', now: null, shop: { name: 'Village Craft House', slug }, asked: { images: [b.url, a.url], category: [{ en: 'Handicrafts' }, { en: 'Baskets' }] } });
+    const checks = async (q: string) => (await admin.call('get', `/admin/product-checks?size=100&${q}`).expect(200)).body;
+    expect((await checks('q=village%20craft')).items.find((x: any) => x.id === check.id)).toMatchObject({ kind: 'new', name: 'Reed Basket', shop: 'Village Craft House', imageUrl: b.url, productStatus: 'waiting' });
+    expect(await checks('q=100%25')).toMatchObject({ items: [], total: 0, counts: { waiting: expect.any(Number) } });
     await seller.call('post', `/admin/product-checks/${check.id}/approve`).expect(403);
     await admin.call('post', `/admin/product-checks/${check.id}/approve`).expect(200);
     await admin.call('post', `/admin/product-checks/${check.id}/approve`).expect(409);
 
+    expect((await checks('status=approved&q=reed')).items[0]).toMatchObject({ id: check.id, productStatus: 'live', reviewedAt: expect.any(String) });
     const p = (await seller.call('get', path)).body;
     expect(p.slug).toMatch(/^reed-basket-\d+$/);
     const shown = (await page(p.slug).expect(200)).body;
@@ -55,6 +59,8 @@ describe('Products (PRD, INV, SRC, SUB-03)', () => {
     const edit = (await seller.call('patch', path).send({ texts: { en: { name: 'Big Basket', description: 'New' } }, price: 1700 }).expect(200)).body;
     expect(edit).toMatchObject({ status: 'live', price: '1700.00', texts: { en: { name: 'Reed Basket' } }, waitingEdit: { texts: { en: { name: 'Big Basket' } } } });
     expect((await page(p.slug)).body).toMatchObject({ name: { en: 'Reed Basket' }, price: '1700.00' });
+    const inList = async () => (await seller.call('get', '/seller/products?size=100&status=live')).body.items.find((x: any) => x.id === p.id);
+    expect(await inList()).toMatchObject({ categoryId: cat.baskets, lastCheck: { kind: 'edit', status: 'waiting' }, variants: [{ stock: 20, reserved: 0 }] });
     const first = await checkOf(p.id);
     await seller.call('patch', path).send({ texts: { en: { name: 'Huge Basket', description: 'New' } } }).expect(200);
     expect((await admin.call('post', `/admin/product-checks/${first.id}/approve`).expect(409)).body.status).toBe('replaced');
@@ -132,9 +138,19 @@ describe('Products (PRD, INV, SRC, SUB-03)', () => {
     expect((await events(seller)).filter((e: string) => e === 'product.low_stock')).toHaveLength(1);
     await set(0).expect(200);
     expect((await page(p.slug)).body.availability).toMatchObject({ canOrder: false, soldOut: true });
+    const mine = async (q = '') => (await seller.call('get', `/seller/products?size=100${q}`).expect(200)).body;
+    expect((await mine('&stock=low')).items.map((x: any) => x.id)).toEqual([p.id]);
+    expect(await mine()).toMatchObject({ counts: { low: 1 } });
     const h = (await seller.call('get', path).expect(200)).body;
     expect(h).toMatchObject({ total: 5, items: [{ change: -3, stockAfter: 0, reason: 'Sold at the fair', changedBy: 'Village Craft House' }, {}, {}, {}, { change: 20, reason: 'First stock' }] });
     await Promise.all([set(10), set(7), set(9)]);
+    const add = (change: number) => seller.call('put', `${path}/${p.variants[0].id}`).send({ change, reason: 'New stock' });
+    await set(10).expect(200);
+    await Promise.all([add(5), add(-2), add(4)]);
+    expect((await seller.call('get', `/seller/products/${p.id}`)).body.variants[0].stock).toBe(17);
+    expect((await add(-18).expect(409)).body.code).toBe('STOCK_IMPOSSIBLE');
+    await seller.call('put', `${path}/${p.variants[0].id}`).send({ stock: 1, change: 1, reason: 'x' }).expect(400);
+    await seller.call('put', `${path}/${p.variants[0].id}`).send({ reason: 'x' }).expect(400);
     const [{ sum }] = await w.db.query('SELECT sum(change)::int AS sum FROM stock_movements WHERE variant_id = $1', [p.variants[0].id]);
     expect((await seller.call('get', `/seller/products/${p.id}`)).body.variants[0].stock).toBe(sum);
   });
@@ -202,6 +218,31 @@ describe('Products (PRD, INV, SRC, SUB-03)', () => {
     await u.call('patch', '/seller/store').send({ isClosed: true }).expect(200);
     expect(await s('availability=in-stock')).toEqual([]);
     expect((await page(a.slug).expect(200)).body.availability.canOrder).toBe(false);
+  });
+
+  it('tells the website what it needs for product cards and district pages (SRC-04, PRD-12)', async () => {
+    const p = await live({ tiers: [{ minQty: 10, unitPrice: 1200 }], tiersEnabled: true });
+    const card = (await w.http().get(`/api/products?store=${slug}&size=100`).expect(200)).body.items.find((x: any) => x.id === p.id);
+    expect(card).toMatchObject({ rule: { type: 'in-stock' }, bestLevel: { minQty: 10, unitPrice: '1200.00', percentOff: 20 }, soldCount: 0 });
+    const area = (await w.http().get('/api/products/areas').expect(200)).body.find((a: any) => a.districtId === 7 && a.subcategory === 'baskets');
+    expect(area).toMatchObject({ category: 'handicrafts' });
+    expect(area.products).toBe((await w.http().get('/api/products?districtId=7&category=baskets')).body.total);
+    const line = (n: number) => w.http().post('/api/cart/quote').send({ items: [{ variantId: p.variants[0].id, quantity: n }] }).expect(200).then((r) => r.body.parcels[0].items[0].nextLevel);
+    expect(await line(7)).toEqual({ minQty: 10, unitPrice: '1200.00', percentOff: 20, more: 3 });
+    expect(await line(10)).toBeNull();
+  });
+
+  it('filters shops, and shows how a shop delivers', async () => {
+    const shops = (q: string) => w.http().get(`/api/stores?size=100&${q}`).expect(200).then((r) => r.body.items.map((s: any) => s.slug));
+    const district = (await w.http().get('/api/places')).body.find((x: any) => x.districts.some((d: any) => d.id === 7));
+    expect(await shops(`provinceId=${district.id}&badge=identity`)).toContain(slug);
+    expect(await shops(`provinceId=${district.id + 1}`)).not.toContain(slug);
+    expect(await shops('badge=business')).not.toContain(slug);
+    await w.http().get('/api/stores?badge=gold').expect(400);
+    await seller.call('put', '/seller/delivery').send({ own: { enabled: true, areas: [{ districtId: 7, charge: 200, time: '1 day' }], freeAbove: 5000 }, courier: { enabled: false, courierIds: [] }, pickup: { enabled: true } }).expect(200);
+    expect((await w.http().get(`/api/stores/${slug}/delivery`).expect(200)).body).toEqual({ own: { enabled: true, freeAbove: '5000.00', areas: [{ districtId: 7, charge: '200.00', time: '1 day' }] }, couriers: [], pickup: true });
+    await w.http().get('/api/stores/no-such-shop/delivery').expect(404);
+    expect((await w.http().get(`/api/stores/${slug}`)).body).toMatchObject({ qrCode: expect.any(String), since: expect.any(String) });
   });
 
   it('hides products when the shop is hidden, and saves favourites (SRC-05, SEL-13)', async () => {

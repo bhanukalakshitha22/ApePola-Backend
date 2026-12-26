@@ -4,7 +4,7 @@ import { type DeliveryOption, DeliveryService } from '../../delivery/services/de
 import { DeliveryMethod } from '../../delivery/enums/delivery-method.enum.js';
 import { GeoService } from '../../geo/services/geo.service.js';
 import { type Buyable, CatalogService } from '../../products/services/catalog.service.js';
-import { cents, money, unitPrice } from '../../products/services/prices.js';
+import { cents, money, priceLevels, unitPrice } from '../../products/services/prices.js';
 import { PromoType } from '../../promotions/enums/promo-type.enum.js';
 import { PromotionsService } from '../../promotions/services/promotions.service.js';
 import type { QuoteDto } from '../dtos/cart.dto.js';
@@ -41,10 +41,15 @@ export class QuoteService {
       const items = known.filter((l) => l.b.store.id === store.id).map(({ b, quantity }) => {
         const together = ofProduct(b.productId);
         const unit = cents(unitPrice(b.priced, together, b.ownPrice));
+        const most = b.free === null ? b.maxQty : Math.min(b.maxQty, Math.max(b.free, 0));
+        const next = priceLevels({ ...b.priced, minQty: b.minQty }, most).find((l) => l.minQty > together);
         return {
           variantId: b.variantId, productId: b.productId, slug: b.slug, name: b.name, optionName: b.optionName, imageUrl: b.imageUrl, unit: b.unit, isFresh: b.isFresh, holdsStock: b.free !== null,
-          quantity, minQty: b.minQty, maxQty: b.free === null ? b.maxQty : Math.min(b.maxQty, Math.max(b.free, 0)),
-          normalPrice: money(cents(b.ownPrice ?? b.priced.price)), unitPrice: money(unit), lineTotal: money(unit * quantity), readyDate: b.readyDate, problem: this.problem(b, quantity, together),
+          quantity, minQty: b.minQty, maxQty: most,
+          normalPrice: money(cents(b.ownPrice ?? b.priced.price)), unitPrice: money(unit), lineTotal: money(unit * quantity),
+          /** The next quantity price, and how many more units reach it (PRD-12). */
+          nextLevel: next ? { ...next, more: next.minQty - together } : null,
+          readyDate: b.readyDate, problem: this.problem(b, quantity, together),
         };
       });
       const ready = items.map((i) => i.readyDate);

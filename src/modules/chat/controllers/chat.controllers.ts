@@ -1,8 +1,7 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, UploadedFiles, UseInterceptors } from '@nestjs/common';
-import { FilesInterceptor } from '@nestjs/platform-express';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { AuthUser } from '../../../common/auth-user.js';
 import { CurrentUser, RequireRoles } from '../../../common/decorators/index.js';
-import type { SentFile } from '../../../common/files.js';
+import { sentBy } from '../../../common/files.js';
 import { ReasonDto } from '../../../common/dtos/page.dto.js';
 import { ConversationFilterDto, MessagePageDto, ReadDto, ReportDto, ReportFilterDto, SendMessageDto, StartChatDto } from '../dtos/chat.dto.js';
 import { ChatService } from '../services/chat.service.js';
@@ -17,9 +16,7 @@ export class ChatController {
   @Post('conversations') start(@CurrentUser() me: AuthUser, @Body() dto: StartChatDto) { return this.chat.start(me.id, dto); }
   @Get('conversations/:id') one(@CurrentUser() me: AuthUser, @Id() id: string) { return this.chat.one(me.id, id); }
   @Get('conversations/:id/messages') messages(@CurrentUser() me: AuthUser, @Id() id: string, @Query() p: MessagePageDto) { return this.chat.messages(me.id, id, p); }
-  /** JSON, or form data with up to 5 "files": images up to 5 MB and PDF up to 10 MB. */
-  @Post('conversations/:id/messages') @UseInterceptors(FilesInterceptor('files', 5, { limits: { fileSize: 10 * 1024 * 1024 } }))
-  send(@CurrentUser() me: AuthUser, @Id() id: string, @Body() dto: SendMessageDto, @UploadedFiles() files?: SentFile[]) { return this.chat.send(me.id, id, dto, files); }
+  @Post('conversations/:id/messages') send(@CurrentUser() me: AuthUser, @Id() id: string, @Body() dto: SendMessageDto) { return this.chat.send(me.id, id, dto, sentBy(me.id, dto.files)); }
   @Post('conversations/:id/read') @HttpCode(204) read(@CurrentUser() me: AuthUser, @Id() id: string, @Body() dto: ReadDto) { return this.chat.read(me.id, id, dto.seq); }
   @Post('conversations/:id/close') @HttpCode(200) close(@CurrentUser() me: AuthUser, @Id() id: string) { return this.chat.close(me.id, id); }
   /** A link that works for 5 minutes. */

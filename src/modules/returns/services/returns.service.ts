@@ -12,10 +12,14 @@ import { ApplicationsService } from '../../sellers/services/applications.service
 import { StoresService } from '../../stores/services/stores.service.js';
 import type { AgreeDto, AskReturnDto, ReceivedDto, ReturnFilterDto, SellerAnswerDto } from '../dtos/returns.dto.js';
 import { Fault, ReturnAnswer as A, ReturnOutcome as O, ReturnStatus as S } from '../enums/returns.enums.js';
+import type { ReturnRequest } from '../models/returns.models.js';
 import { ReturnsRepository } from '../repository/returns.repository.js';
 import { ANSWER_DAYS, itemUntil, needsPhoto } from '../validators/return-rules.js';
 import { type Case, ReturnStepsService, type Who } from './return-steps.service.js';
 import { ReturnViewsService } from './return-views.service.js';
+
+/** How many of a product nobody asked back yet. */
+const left = (bought: number, earlier: ReturnRequest[]) => bought - earlier.filter((r) => r.outcome !== O.Withdrawn).reduce((n, r) => n + r.quantity, 0);
 
 /** What customers and shops do with a return (RET-01 to RET-06). */
 @Injectable()
@@ -26,6 +30,21 @@ export class ReturnsService {
   ) {}
 
   // ---- the customer ----
+  /** What can still be returned. `ask` checks everything again. */
+  async options(userId: string, parcelId: string) {
+    const { p, side } = await this.orders.parcelOf(userId, parcelId);
+    if (side !== 'customer') throw this.steps.missing();
+    const all = await this.returns.ofParcel(p.id);
+    const shop = (await this.orderSteps.shops([p])).get(p.storeId)!;
+    return {
+      id: p.id, number: p.number, shop: { name: shop.name, slug: shop.slug },
+      items: p.items.map((i) => {
+        const earlier = all.filter((r) => r.orderItemId === i.id);
+        const until = p.status === SuborderStatus.Delivered ? itemUntil(p.deliveredAt!, i.isFresh) : null;
+        return { id: i.id, name: i.productName, optionName: i.optionName, unitPrice: i.unitPrice, isFresh: i.isFresh, left: left(i.quantity, earlier), until, inTime: !!until && new Date() <= until, openReturnId: earlier.find((r) => !r.closedAt)?.id ?? null };
+      }),
+    };
+  }
   async ask(userId: string, d: AskReturnDto, files: SentFile[] = []) {
     const { side } = await this.orders.parcelOf(userId, d.parcelId);
     if (side !== 'customer') throw this.steps.missing();
@@ -37,8 +56,8 @@ export class ReturnsService {
       if (needsPhoto(d.reason, item.isFresh) && !keys.length) throw new UnprocessableEntityException({ code: 'PHOTO_NEEDED', message: 'Please add a photo.' });
       const earlier = (await this.returns.ofParcel(p.id)).filter((r) => r.orderItemId === item.id);
       if (earlier.some((r) => !r.closedAt)) throw new ConflictException({ code: 'ALREADY_ASKED', message: 'There is already an open return for this product.' });
-      const left = item.quantity - earlier.filter((r) => r.outcome !== O.Withdrawn).reduce((n, r) => n + r.quantity, 0);
-      if (d.quantity > left) throw new UnprocessableEntityException({ code: 'QUANTITY', message: `You can ask for a return of ${left} at most.`, left });
+      const most = left(item.quantity, earlier);
+      if (d.quantity > most) throw new UnprocessableEntityException({ code: 'QUANTITY', message: `You can ask for a return of ${most} at most.`, left: most });
       const answerBy = new Date(Date.now() + ANSWER_DAYS * 86_400_000);
       const r = await this.returns.add({ suborderId: p.id, orderItemId: item.id, userId, storeId: p.storeId, quantity: d.quantity, reason: d.reason, description: d.description, answerBy });
       if (keys.length) await this.returns.addFiles(r.id, false, keys);
@@ -50,7 +69,7 @@ export class ReturnsService {
     }));
     return this.one(userId, id);
   }
-  async mine(userId: string, f: ReturnFilterDto) { const [rows, total] = await this.returns.list({ userId }, f); return paged(await this.views.many(rows), total, f); }
+  async mine(userId: string, f: ReturnFilterDto) { const [rows, total] = await this.returns.list(f, { userId }); return paged(await this.views.many(rows), total, f); }
   /** For the customer and the shop. */
   async one(userId: string, id: string) {
     const r = await this.returns.byId(id);
@@ -102,8 +121,8 @@ export class ReturnsService {
   // ---- the shop ----
   async ofShop(userId: string, f: ReturnFilterDto) {
     const storeId = await this.stores.idOf(await this.sellers.approvedBusinessId(userId));
-    const [rows, total] = await this.returns.list({ storeId }, f);
-    return paged(await this.views.many(rows), total, f);
+    const [rows, total] = await this.returns.list(f, { storeId });
+    return { ...paged(await this.views.many(rows), total, f), counts: await this.returns.counts({ storeId }) };
   }
   /** Within 2 days (RET-02). */
   async answer(userId: string, id: string, d: SellerAnswerDto, files: SentFile[] = []) {

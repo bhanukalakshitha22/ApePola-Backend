@@ -18,11 +18,11 @@ export class ReturnSupportService {
   private readonly log = new Logger(ReturnSupportService.name);
   constructor(private readonly returns: ReturnsRepository, private readonly steps: ReturnStepsService, private readonly views: ReturnViewsService, private readonly delivery: DeliveryService, private readonly audit: AuditLogsService, private readonly tx: TransactionService) {}
 
-  async list(f: StaffReturnFilterDto) { const [rows, total] = await this.returns.forStaff(f); return paged(await this.views.many(rows), total, f); }
+  async list(f: StaffReturnFilterDto) { const [rows, total] = await this.returns.list(f); return { ...paged(await this.views.many(rows), total, f), counts: await this.returns.counts() }; }
   async one(id: string) {
     const r = await this.returns.byId(id);
     if (!r) throw this.steps.missing();
-    return { ...(await this.views.many([r]))[0], claim: (await this.returns.claimsOf([id])).at(0) ?? null };
+    return { ...(await this.views.many([r]))[0], people: await this.views.people(r), claim: (await this.returns.claimsOf([id])).at(0) ?? null };
   }
   async decide(by: string, id: string, d: SupportDecisionDto) {
     const who = { id: by, as: 'staff' as const };

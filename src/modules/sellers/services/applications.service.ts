@@ -8,6 +8,8 @@ import { AuthService } from '../../auth/services/auth.service.js';
 import { CodesService } from '../../auth/services/codes.service.js';
 import { AuditLogsService } from '../../audit-logs/services/audit-logs.service.js';
 import { GeoService } from '../../geo/services/geo.service.js';
+import { PolicySlug } from '../../policies/enums/policies.enums.js';
+import { PoliciesService } from '../../policies/services/policies.service.js';
 import { StoresService } from '../../stores/services/stores.service.js';
 import { SubscriptionService } from '../../subscription/services/subscription.service.js';
 import { TaxonomyService } from '../../taxonomy/services/taxonomy.service.js';
@@ -25,7 +27,7 @@ export class ApplicationsService {
   constructor(
     private readonly sellers: SellersRepository, private readonly verification: VerificationService, private readonly stores: StoresService, private readonly subscriptions: SubscriptionService,
     private readonly geo: GeoService, private readonly taxonomy: TaxonomyService, private readonly users: UsersService, private readonly auth: AuthService, private readonly codes: CodesService,
-    private readonly audit: AuditLogsService, private readonly storage: StorageService, private readonly tx: TransactionService,
+    private readonly audit: AuditLogsService, private readonly storage: StorageService, private readonly tx: TransactionService, private readonly policies: PoliciesService,
   ) {}
 
   /** The owner sees statuses and reasons, but no file links and only the end of the account number. */
@@ -53,14 +55,14 @@ export class ApplicationsService {
       if (dto.shop) {
         await this.sellers.setCategories(b.id, dto.shop.categoryIds);
         await this.stores.saveDraft(b.id, { name: dto.shop.name, description: JSON.parse(JSON.stringify(dto.shop.description)), districtId: dto.districtId, pickup: dto.shop.pickup });
-        await this.savePendingBank(b.id, dto.shop.bankAccount);
+        if (dto.shop.bankAccount) await this.savePendingBank(b.id, dto.shop.bankAccount);
       }
     });
     return this.view(ownerId);
   }
 
   /** A new file replaces the old one and is checked again (SEL-12). */
-  async upload(ownerId: string, type: DocumentType, file: Upload | undefined) {
+  async upload(ownerId: string, type: DocumentType, file: Upload) {
     const { id } = await this.need(ownerId);
     const key = await this.storage.save('private', `businesses/${id}`, file, 'document');
     try {
@@ -80,19 +82,25 @@ export class ApplicationsService {
     return this.view(ownerId);
   }
 
-  async submit(ownerId: string) {
-    await this.send(ownerId);
+  async submit(ownerId: string, termsVersion?: number) {
+    await this.send(ownerId, termsVersion);
     return this.view(ownerId);
   }
-  private async send(ownerId: string) {
+  private async send(ownerId: string, read?: number) {
     const { id } = await this.need(ownerId);
     await this.tx.run(async () => {
       const b = await this.lock(id);
       checkStep(b.status, ApplicationStatus.Submitted);
       const docs = await this.sellers.documents(id);
-      const needed = requiredDocuments(b.kind, await this.stores.exists(id)).filter((t) => !docs.some((d) => d.type === t && d.status !== CheckStatus.Rejected));
+      const hasStore = await this.stores.exists(id);
+      // Finance may have refused the account, and then a new one is needed.
+      if (hasStore && !(await this.sellers.bankAccounts(id)).some((a) => a.isActive || a.status === CheckStatus.Pending)) throw new UnprocessableEntityException({ code: 'BANK_NEEDED', message: 'Add your bank account first.' });
+      const needed = requiredDocuments(b.kind, hasStore).filter((t) => !docs.some((d) => d.type === t && d.status !== CheckStatus.Rejected));
       if (needed.length) throw new UnprocessableEntityException({ code: 'DOCUMENTS_NEEDED', message: 'Send these documents first.', documents: needed });
-      await this.sellers.update(id, { status: ApplicationStatus.Submitted, statusReason: null, submittedAt: new Date(), termsVersion: env.TERMS_VERSION, termsAcceptedAt: new Date() });
+      // Before the terms are on the website, there is no text that could have changed.
+      const terms = await this.policies.version(PolicySlug.SellerTerms);
+      if (terms && terms !== read) throw new ConflictException({ code: 'TERMS_CHANGED', message: 'The seller terms are new. Please read them, and send again.' });
+      await this.sellers.update(id, { status: ApplicationStatus.Submitted, statusReason: null, submittedAt: new Date(), termsVersion: terms ? `v${terms}` : env.TERMS_VERSION, termsAcceptedAt: new Date() });
     });
   }
 
@@ -153,7 +161,7 @@ export class ApplicationsService {
     await this.tx.run(async () => {
       await this.codes.check(user.id, CodePurpose.ConfirmApplication, dto.code);
       if (!user.verifiedAt) await this.users.markVerified(user.id);
-      await this.send(user.id);
+      await this.send(user.id, dto.termsVersion);
     });
     return { status: ApplicationStatus.Submitted };
   }
@@ -162,7 +170,7 @@ export class ApplicationsService {
   /** Whom to tell about this business. */
   async ownerOf(businessId: string) { return (await this.sellers.byId(businessId))!.ownerUserId; }
   async activeBankAccount(businessId: string) { return (await this.sellers.bankAccounts(businessId)).find((x) => x.isActive) ?? null; }
-  async bankAccount(id: string) { const a = (await this.sellers.bankAccount(id))!; return { id: a.id, businessId: a.businessId, bank: a.bank, branch: a.branch, accountName: a.accountName, accountNumber: a.accountNumber }; }
+  async bankAccount(id: string) { const a = (await this.sellers.bankAccount(id))!; return { id: a.id, businessId: a.businessId, bank: a.bank, branch: a.branch, accountName: a.accountName, accountNumber: a.accountNumber, isActive: a.isActive }; }
   async approvedBusinessId(ownerId: string) { const b = await this.need(ownerId); this.mustBeApproved(b); return b.id; }
 
   private changed(old: Business, dto: IdentityDto) {
@@ -170,9 +178,12 @@ export class ApplicationsService {
     // The BR certificate shows the owner's name too.
     return [...(owner ? [DocumentType.Nic] : []), ...(owner || old.brNumber !== (dto.brNumber ?? null) || (old.kind !== dto.kind && dto.kind === BusinessKind.Registered) ? [DocumentType.Br] : [])];
   }
+  /** A change is a new record, so finance can never approve other numbers than they saw. */
   private async savePendingBank(businessId: string, d: Pick<BankAccount, 'bank' | 'branch' | 'accountName' | 'accountNumber'>) {
     const old = await this.sellers.pendingBankAccount(businessId);
-    await this.sellers.saveBankAccount({ ...(old && { id: old.id }), businessId, bank: d.bank, branch: d.branch, accountName: d.accountName, accountNumber: d.accountNumber, status: CheckStatus.Pending });
+    if (old && old.bank === d.bank && old.branch === d.branch && old.accountName === d.accountName && old.accountNumber === d.accountNumber) return;
+    if (old) await this.sellers.saveBankAccount({ id: old.id, status: CheckStatus.Replaced });
+    await this.sellers.saveBankAccount({ businessId, bank: d.bank, branch: d.branch, accountName: d.accountName, accountNumber: d.accountNumber, status: CheckStatus.Pending });
   }
   private async need(ownerId: string) {
     const b = await this.sellers.ofOwner(ownerId);

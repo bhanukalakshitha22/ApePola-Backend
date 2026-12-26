@@ -1,5 +1,5 @@
 import { Transform, Type } from 'class-transformer';
-import { IsBoolean, IsEnum, IsInt, IsNotEmpty, IsOptional, IsString, IsUUID, Matches, MaxLength, ValidateNested } from 'class-validator';
+import { IsBoolean, IsEnum, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, IsUUID, Matches, MaxLength, ValidateNested } from 'class-validator';
 import { PageDto } from '../../../common/dtos/page.dto.js';
 import { IsMobile, toMobile, Trim } from '../../../common/validators/index.js';
 import { QuoteDto } from '../../cart/dtos/cart.dto.js';
@@ -35,11 +35,17 @@ export class OrderFilterDto extends PageDto {
   /** An order number, or the start of one. */
   @IsOptional() @Trim() @Transform(({ value }) => (typeof value === 'string' ? value.toUpperCase() : value)) @Matches(/^[A-Z0-9-]{0,30}$/) q?: string;
 }
+export class StaffOrderFilterDto extends PageDto {
+  @IsOptional() @IsIn(['paid', 'unpaid', 'cancelled']) show?: 'paid' | 'unpaid' | 'cancelled';
+  @IsOptional() @IsEnum(SuborderStatus) status?: SuborderStatus;
+  @IsOptional() @Trim() @IsString() @MaxLength(100) q?: string;
+}
 /** Needed only for a courier (DEL-05). */
 export class SendParcelDto { @IsOptional() @Text(60) trackingNumber?: string; }
 /** One proof: the customer's code, the receiver's name, or a photo as "file" (DEL-07). A pickup always needs the code (DEL-06). */
 export class DeliveredDto {
   @IsOptional() @Matches(/^\d{4}$/) code?: string;
   @IsOptional() @Text(100) receivedBy?: string;
+  @IsOptional() @IsUUID() fileKey?: string;
 }
 export class LanguageDto { @IsOptional() @IsEnum(Language) language?: Language; }

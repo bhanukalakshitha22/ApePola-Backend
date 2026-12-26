@@ -10,7 +10,7 @@ export class TaxonomyService {
   async tree() {
     const all = await this.categories.allowed();
     const view = (parent: string | null): object[] =>
-      all.filter((c) => c.parentId === parent).map((c) => ({ id: c.id, slug: c.slug, name: { en: c.nameEn, si: c.nameSi, ta: c.nameTa }, ...(!parent && { needsFoodDetails: c.needsFoodDetails, children: view(c.id) }) }));
+      all.filter((c) => c.parentId === parent).map((c) => ({ id: c.id, slug: c.slug, name: { en: c.nameEn, si: c.nameSi, ta: c.nameTa }, needsFoodDetails: c.needsFoodDetails, ...(!parent && { children: view(c.id) }) }));
     return view(null);
   }
   // ---- administrator (ADM-01) ----
@@ -43,6 +43,8 @@ export class TaxonomyService {
   /** Fresh food can be sent back for one day only (D4). */
   async isFresh(subId: string) { const sub = (await this.categories.one(subId))!; return sub.isFresh || (!!sub.parentId && (await this.categories.one(sub.parentId))!.isFresh); }
   async nameOf(id: string) { const c = (await this.categories.one(id))!; return { en: c.nameEn, si: c.nameSi ?? c.nameEn, ta: c.nameTa ?? c.nameEn }; }
+  /** The main category and the subcategory, for staff. */
+  async pathOf(subId: string) { const sub = (await this.categories.one(subId))!; return [...(sub.parentId ? [await this.nameOf(sub.parentId)] : []), await this.nameOf(subId)]; }
   /** Restricted categories cannot be chosen (PRD-09). */
   async checkMainCategories(ids: string[]) {
     if ((await this.categories.countAllowedMain(ids)) !== new Set(ids).size) throw new BadRequestException({ code: 'CATEGORY_NOT_ALLOWED', message: 'Choose categories from the list.' });

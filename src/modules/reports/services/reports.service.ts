@@ -31,8 +31,8 @@ export class ReportsService {
   /** REP-02 */
   async admin(d: PeriodDto) {
     const p = period(d.from, d.to);
-    const [totals, byDistrict, byCategory] = await Promise.all([this.reports.adminTotals(p), this.reports.byDistrict(p), this.reports.byCategory(p)]);
-    return { ...p, totals, cancellationRate: percent(totals.cancelled, totals.parcels), refundRate: percent(totals.refunded, totals.parcels), byDistrict, byCategory };
+    const [totals, days, byDistrict, byCategory] = await Promise.all([this.reports.adminTotals(p), this.reports.adminDays(p), this.reports.byDistrict(p), this.reports.byCategory(p)]);
+    return { ...p, totals, days, cancellationRate: percent(totals.cancelled, totals.parcels), refundRate: percent(totals.refunded, totals.parcels), byDistrict, byCategory };
   }
   async commissionsCsv(by: string, d: PeriodDto) {
     const p = period(d.from, d.to);

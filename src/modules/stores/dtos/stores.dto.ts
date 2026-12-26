@@ -1,7 +1,8 @@
 import { Type } from 'class-transformer';
-import { IsBoolean, IsInt, IsNotEmpty, IsObject, IsOptional, IsString, MaxLength, registerDecorator, ValidateNested } from 'class-validator';
+import { IsBoolean, IsEnum, IsInt, IsNotEmpty, IsObject, IsOptional, IsString, MaxLength, registerDecorator, ValidateNested } from 'class-validator';
 import { PageDto } from '../../../common/dtos/page.dto.js';
 import { Trim } from '../../../common/validators/index.js';
+import { Badge } from '../enums/badge.enum.js';
 import type { OpeningHours } from '../models/store.model.js';
 
 const days = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
@@ -33,5 +34,8 @@ export class UpdateStoreDto {
 }
 export class StoreFilterDto extends PageDto {
   @IsOptional() @Trim() @IsString() @MaxLength(100) q?: string;
+  @IsOptional() @Type(() => Number) @IsInt() provinceId?: number;
   @IsOptional() @Type(() => Number) @IsInt() districtId?: number;
+  /** Only shops with this badge. */
+  @IsOptional() @IsEnum(Badge) badge?: Badge;
 }

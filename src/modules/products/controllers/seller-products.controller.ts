@@ -1,9 +1,8 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query, UploadedFile, UseInterceptors } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put, Query } from '@nestjs/common';
 import { AuthUser } from '../../../common/auth-user.js';
+import { UploadDto } from '../../../common/files.js';
 import { CurrentUser } from '../../../common/decorators/index.js';
 import { PageDto } from '../../../common/dtos/page.dto.js';
-import type { Upload } from '../../../services/storage/storage.service.js';
 import { CreateProductDto, SellerProductFilterDto, SetStockDto, UpdateProductDto } from '../dtos/products.dto.js';
 import { ProductsService } from '../services/products.service.js';
 
@@ -19,9 +18,8 @@ export class SellerProductsController {
   @Patch(':id') update(@CurrentUser() me: AuthUser, @Id() id: string, @Body() dto: UpdateProductDto) { return this.products.update(me.id, id, dto); }
   @Delete(':id') @HttpCode(204) remove(@CurrentUser() me: AuthUser, @Id() id: string) { return this.products.remove(me.id, id); }
 
-  /** Form data: "file". Then put the new photo ID in "images" of the product. */
-  @Post(':id/images') @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 6 * 1024 * 1024, files: 1 } }))
-  photo(@CurrentUser() me: AuthUser, @Id() id: string, @UploadedFile() file: Upload) { return this.products.addPhoto(me.id, id, file); }
+  /** Put the new photo ID in "images" of the product. */
+  @Post(':id/images') photo(@CurrentUser() me: AuthUser, @Id() id: string, @Body() dto: UploadDto) { return this.products.addPhoto(me.id, id, dto.fileKey); }
 
   @Post(':id/submit') @HttpCode(200) submit(@CurrentUser() me: AuthUser, @Id() id: string) { return this.products.submit(me.id, id); }
   @Post(':id/take-back') @HttpCode(200) takeBack(@CurrentUser() me: AuthUser, @Id() id: string) { return this.products.takeBack(me.id, id); }

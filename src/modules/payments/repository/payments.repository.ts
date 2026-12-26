@@ -3,7 +3,7 @@ import { In, IsNull, Not } from 'typeorm';
 import { BaseRepository } from '../../../services/database/base.repository.js';
 import { TransactionService } from '../../../services/database/transaction.service.js';
 import type { PaymentFilterDto } from '../dtos/payments.dto.js';
-import { PaymentStatus as S, PayMethod, type SlipStatus } from '../enums/payments.enums.js';
+import { PaymentStatus as S, PayMethod, SlipStatus } from '../enums/payments.enums.js';
 import { BankSlip, Payment } from '../models/payments.models.js';
 
 @Injectable()
@@ -48,7 +48,8 @@ export class PaymentsRepository extends BaseRepository<Payment> {
   lockedSlip(id: string) { return this.slips.findOne({ where: { id }, lock: { mode: 'pessimistic_write' } }); }
   updateSlip(id: string, change: Partial<BankSlip>) { return this.slips.update({ id }, change); }
   slipsOf(paymentIds: string[]) { return this.slips.find({ where: { paymentId: In(paymentIds) }, order: { createdAt: 'DESC' } }); }
-  slipList(status: SlipStatus | undefined, skip: number, take: number) { return this.slips.findAndCount({ where: status ? { status } : {}, order: { createdAt: 'ASC' }, skip, take }); }
+  /** The oldest waiting slip first. Decided ones: the newest first. */
+  slipList(status: SlipStatus | undefined, skip: number, take: number) { return this.slips.findAndCount({ where: status ? { status } : {}, order: { createdAt: status === SlipStatus.Waiting ? 'ASC' : 'DESC', id: 'ASC' }, skip, take }); }
   referenceUsed(bankReference: string) { return this.slips.existsBy({ bankReference }); }
   feesMissing() { return this.repo.countBy({ status: S.Paid, gatewayFee: IsNull(), isExtra: false, method: Not(PayMethod.Bank) }); }
 }

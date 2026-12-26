@@ -23,7 +23,7 @@ export class ModerationService {
 
   async list(f: ReviewFilterDto) {
     const rows = await this.reviews.search(f);
-    return paged(rows.map(({ total: _t, ...r }) => r), rows[0]?.total ?? 0, f);
+    return { ...paged(rows.map(({ total: _t, ...r }) => r), rows[0]?.total ?? 0, f), counts: await this.reviews.counts() };
   }
   /** The reports are answered, and nothing changes. */
   keep(by: string, kind: ReviewKind, id: string, reason: string) { return this.decide(by, kind, id, 'keep', reason); }

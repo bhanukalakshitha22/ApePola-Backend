@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { paged } from '../../../common/dtos/page.dto.js';
 import { RateLimitService } from '../../../services/redis/rate-limit.service.js';
-import { StorageService, type Upload } from '../../../services/storage/storage.service.js';
+import { StorageService } from '../../../services/storage/storage.service.js';
 import { DeliveryMethod as M } from '../../delivery/enums/delivery-method.enum.js';
 import { DeliveryService } from '../../delivery/services/delivery.service.js';
 import { NotificationEvent as E } from '../../notifications/enums/notification-event.enum.js';
@@ -74,8 +74,8 @@ export class SellerOrdersService {
   }
 
   /** Starts the return period (D4). */
-  async delivered(userId: string, id: string, dto: DeliveredDto, file: Upload | undefined) {
-    const proofs = [dto.code, dto.receivedBy, file].filter(Boolean).length;
+  async delivered(userId: string, id: string, dto: DeliveredDto) {
+    const proofs = [dto.code, dto.receivedBy, dto.fileKey].filter(Boolean).length;
     if (proofs !== 1) throw new BadRequestException({ code: 'ONE_PROOF', message: 'Give one proof: the customer\'s code, a photo, or the name of the receiver.' });
     const { p } = await this.find(userId, id);
     checkMove(p.status, S.Delivered);
@@ -85,7 +85,7 @@ export class SellerOrdersService {
       await this.limit.hit(`delivery-code:${id}`, 5, 15 * 60);
       if (dto.code !== p.delivery.code) throw new BadRequestException({ code: 'WRONG_CODE', message: 'This code is not right.' });
     }
-    const key = file ? await this.storage.save('private', `proofs/${id}`, file, 'image') : null;
+    const key = dto.fileKey ? await this.storage.save('private', `proofs/${id}`, { by: userId, key: dto.fileKey }, 'image') : null;
     try {
       return await this.act(userId, id, async (o, p) => {
         const now = new Date();

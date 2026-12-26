@@ -5,8 +5,8 @@ export const Trim = () => Transform(({ value }) => (typeof value === 'string' ? 
 
 /** Words from a person: trimmed, not empty, and not too long. */
 export const Text = (max: number) => (target: object, key: string) => { Trim()(target, key); IsString()(target, key); IsNotEmpty()(target, key); MaxLength(max)(target, key); };
-/** Form data has only text, so "true" must become true. */
-export const FormBoolean = () => Transform(({ value }) => (value === 'true' ? true : value === 'false' ? false : value));
+/** A web address has only text, so "true" must become true. */
+export const QueryBoolean = () => Transform(({ value }) => (value === 'true' ? true : value === 'false' ? false : value));
 
 export type Contact = { channel: 'email' | 'sms'; value: string };
 /** Accepts an email or a Sri Lankan mobile number (0771234567, 771234567, +94 77 123 4567). Returns null for anything else. */

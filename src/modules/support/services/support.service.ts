@@ -8,6 +8,7 @@ import { AuditLogsService } from '../../audit-logs/services/audit-logs.service.j
 import { NotificationEvent as E } from '../../notifications/enums/notification-event.enum.js';
 import { NotificationsService } from '../../notifications/services/notifications.service.js';
 import { OrdersService } from '../../orders/services/orders.service.js';
+import { StaffRole } from '../../roles/enums/staff-role.enum.js';
 import { RolesService } from '../../roles/services/roles.service.js';
 import { LedgerService } from '../../settlements/services/ledger.service.js';
 import { UsersService } from '../../users/services/users.service.js';
@@ -57,7 +58,13 @@ export class SupportService {
   async file(userId: string, id: string, fileId: string) { await this.ofUser(userId, id); return this.link(id, fileId); }
 
   // ---- staff ----
-  async search(me: string, f: TicketFilterDto) { const [rows, total] = await this.tickets.search(f, me); return paged(await this.heads(rows, true), total, f); }
+  async search(me: string, f: TicketFilterDto) { const [rows, total] = await this.tickets.search(f, me); return { ...paged(await this.heads(rows, true), total, f), counts: await this.tickets.counts() }; }
+  async officers() {
+    const ids = new Set([...(await this.roles.with(StaffRole.Support)), ...(await this.roles.with(StaffRole.Admin))]);
+    const all = [];
+    for (const id of ids) all.push({ id, name: (await this.users.find(id))!.name });
+    return all.toSorted((a, b) => a.name.localeCompare(b.name));
+  }
   async forStaff(id: string) { return this.full(await this.need(id), true); }
   async link(id: string, fileId: string) {
     const f = (await this.tickets.files((await this.tickets.messages(id)).map((m) => m.id))).find((x) => x.id === fileId);
@@ -111,7 +118,7 @@ export class SupportService {
   private async withFiles<T>(files: SentFile[], work: (saved: { fileKey: string; name: string }[]) => Promise<T>) {
     const saved: { fileKey: string; name: string }[] = [];
     try {
-      for (const f of files) saved.push({ fileKey: await this.storage.save('private', 'tickets', f, 'document'), name: fileName(f.originalname) });
+      for (const f of files) saved.push({ fileKey: await this.storage.save('private', 'tickets', f, 'document'), name: fileName(f.name) });
       return await this.tx.run(() => work(saved));
     } catch (e) {
       for (const f of saved) await this.storage.remove('private', f.fileKey);
@@ -120,13 +127,14 @@ export class SupportService {
   }
   private async heads(rows: SupportTicket[], staff = false) {
     const parcels = await this.orders.parcels([...new Set(rows.flatMap((t) => t.suborderId ?? []))]);
+    const answered = await this.tickets.answered(rows.map((t) => t.id));
     const out = [];
     for (const t of rows) {
       const p = parcels.find((x) => x.id === t.suborderId);
       const user = staff ? (await this.users.find(t.userId))! : null;
       const helper = staff && t.assignedTo ? await this.users.find(t.assignedTo) : null;
       out.push({
-        id: t.id, number: t.number, type: t.type, subject: t.subject, status: t.status, priority: t.priority, parcel: p ? { id: p.id, number: p.number } : null, createdAt: t.createdAt, lastMessageAt: t.lastMessageAt, resolvedAt: t.resolvedAt,
+        id: t.id, number: t.number, type: t.type, subject: t.subject, status: t.status, priority: t.priority, parcel: p ? { id: p.id, number: p.number } : null, createdAt: t.createdAt, lastMessageAt: t.lastMessageAt, resolvedAt: t.resolvedAt, lastFrom: answered.has(t.id) ? 'support' : staff ? 'user' : 'me',
         ...(user && { from: { id: user.id, name: user.name, email: user.email, phone: user.phone, as: t.asSeller ? 'seller' : 'customer' }, assignedTo: helper && { id: helper.id, name: helper.name } }),
       });
     }
@@ -136,7 +144,10 @@ export class SupportService {
     const messages = await this.tickets.messages(t.id);
     const files = await this.tickets.files(messages.map((m) => m.id));
     const [head] = await this.heads([t], staff);
-    return { ...head, messages: messages.map((m) => ({ id: m.id, from: m.byStaff ? 'support' : 'me', text: m.text, at: m.createdAt, files: files.filter((f) => f.messageId === m.id).map((f) => ({ id: f.id, name: f.name })) })).map((m) => (staff && m.from === 'me' ? { ...m, from: 'user' } : m)) };
+    const names = new Map<string, string>();
+    // Only colleagues see who answered.
+    if (staff) for (const id of new Set(messages.filter((m) => m.byStaff).map((m) => m.userId))) names.set(id, (await this.users.find(id))!.name);
+    return { ...head, messages: messages.map((m) => ({ id: m.id, from: m.byStaff ? 'support' : 'me', ...(names.has(m.userId) && m.byStaff && { officer: names.get(m.userId) }), text: m.text, at: m.createdAt, files: files.filter((f) => f.messageId === m.id).map((f) => ({ id: f.id, name: f.name })) })).map((m) => (staff && m.from === 'me' ? { ...m, from: 'user' } : m)) };
   }
   private notMine(by: string, t: SupportTicket) { if (t.userId === by) throw new ForbiddenException({ code: 'OWN_TICKET', message: 'Someone else must handle your own ticket.' }); }
   private missing() { return new NotFoundException({ code: 'TICKET_NOT_FOUND', message: 'This ticket does not exist.' }); }

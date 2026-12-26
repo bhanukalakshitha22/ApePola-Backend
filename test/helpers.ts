@@ -13,6 +13,24 @@ import { setup } from '../src/setup.js';
 export const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64)]);
 export const PASSWORD = 'a-long-password';
 
+type Caller = { call: (m: 'post', path: string) => request.Test };
+/** What the website does: asks for a link, and sends the file straight to the storage. Gives the key. */
+export async function putFile(u: Caller, file: Buffer = PNG) {
+  const [link] = (await u.call('post', '/uploads').send({ count: 1 }).expect(201)).body;
+  const r = await fetch(link.url, { method: 'PUT', headers: link.headers, body: new Uint8Array(file) });
+  if (r.status !== 201) throw new Error(`The storage said ${r.status}: ${await r.text()}`);
+  return link.key as string;
+}
+/** Uploads, then makes the request with the key. Use it like the request itself: await it, or add .expect(...). */
+export function withFile(u: Caller, send: (key: string) => request.Test, file: Buffer = PNG) {
+  const run = async (check?: number | ((r: request.Response) => void)): Promise<request.Response> => {
+    const r = send(await putFile(u, file));
+    return check === undefined ? r : r.expect(check as number);
+  };
+  // oxlint-disable-next-line unicorn/no-thenable -- so it can be awaited like a normal request
+  return { expect: run, then: <T>(ok: (r: request.Response) => T, no?: (e: unknown) => T) => run().then(ok, no) };
+}
+
 /** The real API. Only the queue is replaced, so the tests can read the codes. */
 export async function start() {
   const codes: CodeJob[] = [];

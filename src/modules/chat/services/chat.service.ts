@@ -90,7 +90,7 @@ export class ChatService {
     }
     const saved: Partial<MessageFile>[] = [];
     try {
-      for (const f of files) saved.push({ fileKey: await this.storage.save('private', `chat/${id}`, f, 'document'), name: fileName(f.originalname), sizeBytes: f.size });
+      for (const f of files) { const { key, size } = await this.storage.take('private', `chat/${id}`, f, 'document'); saved.push({ fileKey: key, name: fileName(f.name), sizeBytes: size }); }
       const m = await this.post(userId, me, id, MessageKind.Text, { text: d.text, productId: d.productId, files: saved });
       return (await this.views([m], me))[0];
     } catch (e) {

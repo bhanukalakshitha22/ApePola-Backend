@@ -11,8 +11,8 @@ export class AuditLogsService {
     await this.logs.add({ userId, action, entityType, entityId, reason: reason ?? null });
   }
   async list(f: AuditFilterDto) {
-    const where = { ...(f.entityType && { entityType: f.entityType }), ...(f.entityId && { entityId: f.entityId }) };
-    const [items, total] = await this.logs.list(where, (f.page - 1) * f.size, f.size);
-    return paged(items, total, f);
+    const [items, total] = await this.logs.list(f);
+    const names = new Map((await this.logs.names(items.map((a) => a.id))).map((n) => [n.id, n]));
+    return paged(items.map((a) => ({ ...a, byName: names.get(a.id)!.byName, about: names.get(a.id)!.about })), total, f);
   }
 }

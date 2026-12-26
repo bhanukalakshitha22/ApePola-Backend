@@ -62,10 +62,10 @@ export class ReturnStepsService {
       status: S.Approved, outcome: O.Refund, fault, sendBack, needsAgreement, amount: money(x.amount), deliveryAmount: money(x.deliveryAmount), withDelivery: x.withDelivery, sellerProducts: money(x.sellerProducts), answeredAt: new Date(), supportSince: null,
     }, who, needsAgreement ? 'refund_offered' : 'refund_approved', d.text ?? null);
     if (needsAgreement) return this.tell(c.o.userId, c.r, 'refund_offered', d.text);
-    await this.afterYes(c, who);
+    await this.afterYes(c, who, d.text);
   }
-  async afterYes(c: Case, who: Who) {
-    if (c.r.sendBack) return this.tell(c.o.userId, c.r, 'send_back');
+  async afterYes(c: Case, who: Who, text?: string) {
+    if (c.r.sendBack) return this.tell(c.o.userId, c.r, 'send_back', text);
     await this.payBack(c, who);
   }
   async replace(c: Case, d: AnswerReturnDto, who: Who) {

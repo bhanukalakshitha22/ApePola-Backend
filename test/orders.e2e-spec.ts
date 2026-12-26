@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { OrderClockService } from '../src/modules/orders/services/order-clock.service.js';
 import { OrdersService } from '../src/modules/orders/services/orders.service.js';
-import { PNG, start, type World } from './helpers.js';
+import { start, type World, putFile } from './helpers.js';
 import { shopKit, type User } from './shop.js';
 
 const RATNAPURA = 7;
@@ -226,7 +226,7 @@ describe('Cart, orders and delivery (CHK, ORD, DEL, PRO)', () => {
     await act(home, id, 'send', { trackingNumber: 'IEX124' }).expect(200);
     await act(home, id, 'delivered').expect(400);
     await act(home, id, 'delivered', { code, receivedBy: 'Nimal' }).expect(400);
-    const done = (await home.call('post', `/seller/orders/${id}/delivered`).attach('file', PNG, 'a.png').expect(200)).body;
+    const done = (await act(home, id, 'delivered', { fileKey: await putFile(home) }).expect(200)).body;
     expect(done).toMatchObject({ status: 'delivered', delivery: { proof: 'photo', failedAttempts: 1 } });
     expect(Math.round((Date.parse(done.returnUntil) - Date.parse(done.deliveredAt)) / 3_600_000)).toBe(168);
     const { url } = (await nimal.call('get', `/me/orders/${o.number}/parcels/${id}/proof`).expect(200)).body;
@@ -355,12 +355,37 @@ describe('Cart, orders and delivery (CHK, ORD, DEL, PRO)', () => {
     await craft.call('delete', `/seller/pickup-locations/${list[1].id}`).expect(204);
     expect((await craft.call('delete', `/seller/pickup-locations/${list[0].id}`).expect(409)).body.code).toBe('LAST_PLACE');
     await nimal.call('get', '/seller/delivery').expect(404);
+    const here = (await craft.call('get', `/seller/delivery/options?districtId=${RATNAPURA}`).expect(200)).body;
+    expect(here[0]).toMatchObject({ method: 'own', charge: '200.00', time: 'Next day' });
+    expect(here.map((o: any) => o.method)).toEqual(expect.arrayContaining(['courier', 'pickup']));
+    await craft.call('get', '/seller/delivery/options').expect(400);
+    // Many at once never go above 10.
+    const many = await Promise.all(Array.from({ length: 12 }, () => craft.call('post', '/seller/pickup-locations').send(place)));
+    expect(many.filter((r) => r.status === 201)).toHaveLength(9);
+    for (const p of (await craft.call('get', '/seller/store')).body.pickupLocations.slice(1)) await craft.call('delete', `/seller/pickup-locations/${p.id}`).expect(204);
     await nimal.call('get', '/admin/orders').expect(403);
     await nimal.call('post', '/admin/couriers').send({ name: 'x' }).expect(403);
+    expect((await admin.call('post', '/admin/couriers').send({ name: 'No charges' }).expect(400)).body.code).toBe('CHARGE_NEEDED');
+    const spare = { name: `Spare ${Date.now()}`, islandwideCharge: 500 };
+    const { id: spareId } = (await admin.call('post', '/admin/couriers').send(spare).expect(201)).body;
+    await admin.call('put', `/admin/couriers/${spareId}`).send({ ...spare, isActive: false }).expect(200);
+    expect((await admin.call('put', `/admin/couriers/${spareId}`).send(spare).expect(200)).body.isActive).toBe(false);
+    const couriers = (await admin.call('get', '/admin/couriers').expect(200)).body;
+    expect(couriers.find((c: any) => c.id === spareId).shops).toBe(0);
+    expect(couriers.find((c: any) => c.id === fast).shops).toBeGreaterThan(0);
     const all = (await admin.call('get', '/admin/orders?size=5').expect(200)).body;
     expect(all.items[0].buyer).toHaveProperty('name');
     expect(JSON.stringify(all)).not.toContain('"code":');
     await admin.call('get', `/admin/orders/${all.items[0].number}`).expect(200);
+    const find = async (q: string) => (await admin.call('get', `/admin/orders?size=100&${q}`).expect(200)).body;
+    const first = all.items[0];
+    expect((await find(`q=${first.number.toLowerCase()}-A`)).items.map((o: any) => o.number)).toEqual([first.number]);
+    for (const q of [first.buyer.email, first.buyer.name, `+${first.receiver.phone}`]) expect((await find(`q=${encodeURIComponent(q)}`)).items.map((o: any) => o.number)).toContain(first.number);
+    expect((await find('q=nobody-has-this')).total).toBe(0);
+    const [every, paid, unpaid, cancelled] = [await find(''), await find('show=paid'), await find('show=unpaid'), await find('show=cancelled')];
+    expect(paid.total + unpaid.total + cancelled.total).toBe(every.total);
+    expect(paid.items.every((o: any) => o.payment.status === 'paid')).toBe(true);
+    expect(cancelled.items.every((o: any) => o.parcels.every((p: any) => p.status === 'cancelled'))).toBe(true);
     await w.http().get('/api/me/orders').expect(401);
     expect((await nimal.call('get', '/me/orders?size=2').expect(200)).body.items).toHaveLength(2);
     // The numbers in the database always fit together.

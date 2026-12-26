@@ -2,10 +2,11 @@ import { Injectable } from '@nestjs/common';
 import { In, IsNull, Not } from 'typeorm';
 import { BaseRepository } from '../../../services/database/base.repository.js';
 import { TransactionService } from '../../../services/database/transaction.service.js';
-import type { SellerProductFilterDto } from '../dtos/products.dto.js';
+import type { ChangeFilterDto, SellerProductFilterDto } from '../dtos/products.dto.js';
 import { ChangeStatus, ProductStatus } from '../enums/products.enums.js';
 import { type Content, PriceTier, Product, ProductAvailability, ProductChange, ProductImage, type ProductTexts, ProductTranslation, ProductVariant } from '../models/products.models.js';
-import { sellerProductList } from '../pipelines/seller-product-list.pipeline.js';
+import { productCheckCounts, productCheckList } from '../pipelines/product-check-list.pipeline.js';
+import { sellerProductCounts, sellerProductList } from '../pipelines/seller-product-list.pipeline.js';
 
 /** A product with everything that belongs to it. */
 export type FullProduct = Product & { texts: ProductTexts; images: ProductImage[]; variants: ProductVariant[]; tiers: PriceTier[]; availability: ProductAvailability };
@@ -36,6 +37,7 @@ export class ProductsRepository extends BaseRepository<Product> {
     return over.length;
   }
   sellerList(storeId: string, f: SellerProductFilterDto) { return sellerProductList(this.repo, storeId, f); }
+  sellerCounts(storeId: string) { return sellerProductCounts(this.repo, storeId); }
 
   /** In the same order as the IDs. One query after the other, because this also runs inside a transaction. */
   async full(ids: string[]): Promise<FullProduct[]> {
@@ -85,10 +87,14 @@ export class ProductsRepository extends BaseRepository<Product> {
 
   // ---- checks ----
   waitingChange(productId: string) { return this.m.findOneBy(ProductChange, { productId, status: ChangeStatus.Waiting }); }
+  /** The newest check of each product, for a list. */
+  lastChanges(productIds: string[]): Promise<{ productId: string; kind: 'new' | 'edit'; status: ChangeStatus; reason: string | null }[]> {
+    return this.query(`SELECT DISTINCT ON (product_id) product_id AS "productId", kind, status, reason FROM product_changes WHERE product_id = ANY ($1) AND status IN ('waiting','approved','rejected') ORDER BY product_id, created_at DESC`, [productIds]);
+  }
   lastChange(productId: string) { return this.m.findOne(ProductChange, { where: { productId, status: In([ChangeStatus.Waiting, ChangeStatus.Approved, ChangeStatus.Rejected]) }, order: { createdAt: 'DESC' } }); }
   change(id: string) { return this.m.findOneBy(ProductChange, { id }); }
   addChange(productId: string, kind: 'new' | 'edit', { categoryId, ...newValues }: Content) { return this.m.insert(ProductChange, { productId, kind, categoryId, newValues }); }
   updateChange(id: string, change: Partial<ProductChange>) { return this.m.update(ProductChange, { id }, change as never); }
-  /** Oldest first, so nobody waits too long. */
-  changes(status: ChangeStatus, skip: number, take: number) { return this.m.findAndCount(ProductChange, { where: { status }, order: { createdAt: 'ASC' }, skip, take }); }
+  checks(f: ChangeFilterDto) { return productCheckList(this.m, f); }
+  checkCounts() { return productCheckCounts(this.m); }
 }

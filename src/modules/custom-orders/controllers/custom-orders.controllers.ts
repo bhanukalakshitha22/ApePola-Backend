@@ -1,8 +1,7 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query, UploadedFiles, UseInterceptors } from '@nestjs/common';
-import { FilesInterceptor } from '@nestjs/platform-express';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Query } from '@nestjs/common';
 import { AuthUser } from '../../../common/auth-user.js';
 import { CurrentUser, Public } from '../../../common/decorators/index.js';
-import type { SentFile } from '../../../common/files.js';
+import { sentBy } from '../../../common/files.js';
 import { ReasonDto } from '../../../common/dtos/page.dto.js';
 import { ChangeRequestDto, CustomCheckoutDto, CustomFilterDto, CustomSettingsDto, NewRequestDto, OfferDto, QuestionDto } from '../dtos/custom-orders.dto.js';
 import { CustomOrdersService } from '../services/custom-orders.service.js';
@@ -12,8 +11,7 @@ const Id = (name = 'id') => Param(name, ParseUUIDPipe);
 @Controller('me/custom-requests')
 export class MyCustomRequestsController {
   constructor(private readonly custom: CustomOrdersService) {}
-  @Post() @UseInterceptors(FilesInterceptor('files', 5, { limits: { fileSize: 10 * 1024 * 1024 } }))
-  create(@CurrentUser() me: AuthUser, @Body() dto: NewRequestDto, @UploadedFiles() files?: SentFile[]) { return this.custom.create(me.id, dto, files); }
+  @Post() create(@CurrentUser() me: AuthUser, @Body() dto: NewRequestDto) { return this.custom.create(me.id, dto, sentBy(me.id, dto.files)); }
   @Get() list(@CurrentUser() me: AuthUser, @Query() f: CustomFilterDto) { return this.custom.mine(me.id, f); }
   @Get(':id') one(@CurrentUser() me: AuthUser, @Id() id: string) { return this.custom.one(me.id, id); }
   @Get(':id/files/:fileId') file(@CurrentUser() me: AuthUser, @Id() id: string, @Id('fileId') fileId: string) { return this.custom.file(me.id, id, fileId); }

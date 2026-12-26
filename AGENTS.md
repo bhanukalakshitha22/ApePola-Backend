@@ -46,7 +46,9 @@ Nest's packages are ESM only, and this project is ESM too: relative imports end 
 - Quotations and wholesale orders are copies. Changing an offer never changes them. A change in a conversation starts with `ChatService.lock`.
 - A return changes the seller's money only through `LedgerService.takeBack`, once, when the refund opens. `suborders.open_returns` keeps the parcel open, so change it only through `OrderStepsService.returnOpened` and `returnClosed`.
 - Stars are kept as a count and a sum on products and stores. Change them only through `CatalogService.addRating` and the store service's `addRating`, in the same transaction as the review. Sort by `FAIR` from `src/common/ratings.ts`.
+- `policies` holds the terms and policy texts, always as a new version. A seller accepts the version that they read (SEL-03).
 - `reports` only reads. Anything a user typed goes into a CSV through `toCsv`, which stops spreadsheet formulas.
+- Files never pass through the API. A request takes a `fileKey` (`UploadDto`) or `files` (`Files()`), and the service calls `StorageService.save` with the user who uploaded. That checks the file and copies it out of `uploads`. Never save a URL or key from a request directly.
 - Requirements are in `../docs/requirements.md`. Codes such as SEL-11 in comments point there.
 
 When a task says how to test, follow it. When it says nothing, cover the behaviour you change with focused tests rather than adding broad e2e suites.

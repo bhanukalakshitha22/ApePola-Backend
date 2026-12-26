@@ -27,6 +27,12 @@ export class DeliveryService {
       courier: { enabled: d.courierEnabled, courierIds: chosen.map((c) => c.courierId) }, pickup: { enabled: d.pickupEnabled },
     };
   }
+  /** The same settings, for the public page of the shop. The charge of a courier depends on the district, so only the lowest is given here. */
+  async ways(storeId: string) {
+    const { own, courier, pickup } = await this.settings(storeId);
+    const couriers = await this.couriers();
+    return { own: { ...own, areas: own.enabled ? own.areas : [] }, couriers: courier.enabled ? couriers.filter((c) => courier.courierIds.includes(c.id)).map((c) => ({ name: c.name, fromCharge: c.sameDistrictCharge })) : [], pickup: pickup.enabled };
+  }
   async saveSettings(storeId: string, dto: DeliverySettingsDto) {
     const stop = (code: string, message: string) => { throw new UnprocessableEntityException({ code, message }); };
     if (dto.own.enabled && !dto.own.areas.length) stop('AREA_MISSING', 'Add at least one district for your own delivery.');
@@ -96,15 +102,22 @@ export class DeliveryService {
 
   // ---- couriers (DEL-04) ----
   async couriers(all = false) { return (await this.delivery.couriers()).filter((c) => all || c.isActive); }
+  /** For the administrator, with the number of shops that offer each courier. */
+  async allCouriers() {
+    const shops = await this.delivery.shopsOfCouriers();
+    return (await this.couriers(true)).map((c) => ({ ...c, shops: shops.get(c.id) ?? 0 }));
+  }
   /** Changed charges are used for new orders only. */
   async saveCourier(by: string, dto: CourierDto, id?: string) {
-    if (id && !(await this.delivery.courier(id))) throw this.missingCourier();
+    const old = id ? await this.delivery.courier(id) : null;
+    if (id && !old) throw this.missingCourier();
+    if ([dto.sameDistrictCharge, dto.sameProvinceCharge, dto.islandwideCharge].every((c) => c == null)) throw new BadRequestException({ code: 'CHARGE_NEEDED', message: 'Give at least one charge, or no customer can choose this courier.' });
     const provinces = new Set((await this.geo.provinceOfDistrict()).values());
     if (dto.provinceIds?.some((p) => !provinces.has(p))) throw new BadRequestException({ code: 'PROVINCE_NOT_FOUND', message: 'Choose provinces from the list.' });
     const charge = (v?: number | null) => (v == null ? null : num(v));
     const row: Partial<Courier> = {
       ...(id && { id }), name: dto.name, sameDistrictCharge: charge(dto.sameDistrictCharge), sameProvinceCharge: charge(dto.sameProvinceCharge), islandwideCharge: charge(dto.islandwideCharge),
-      sameDistrictTime: dto.sameDistrictTime ?? null, sameProvinceTime: dto.sameProvinceTime ?? null, islandwideTime: dto.islandwideTime ?? null, provinceIds: dto.provinceIds ?? null, isActive: dto.isActive ?? true,
+      sameDistrictTime: dto.sameDistrictTime ?? null, sameProvinceTime: dto.sameProvinceTime ?? null, islandwideTime: dto.islandwideTime ?? null, provinceIds: dto.provinceIds ?? null, isActive: dto.isActive ?? old?.isActive ?? true,
     };
     return this.tx.run(async () => {
       const saved = await this.delivery.saveCourier(row);

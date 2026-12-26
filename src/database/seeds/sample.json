@@ -1,0 +1,1385 @@
+{
+ "couriers": [
+  {
+   "id": "c1",
+   "name": "Island Express Couriers (sample)",
+   "charges": [
+    350,
+    450,
+    550
+   ],
+   "times": [
+    "1 day",
+    "1–2 days",
+    "2–3 days"
+   ],
+   "provinces": null
+  },
+  {
+   "id": "c2",
+   "name": "LankaLink Logistics (sample)",
+   "charges": [
+    300,
+    420,
+    600
+   ],
+   "times": [
+    "1–2 days",
+    "2 days",
+    "2–4 days"
+   ],
+   "provinces": null
+  },
+  {
+   "id": "c3",
+   "name": "Hill Country Parcel Service (sample)",
+   "charges": [
+    280,
+    380,
+    null
+   ],
+   "times": [
+    "Same day",
+    "1 day",
+    null
+   ],
+   "provinces": [
+    "Central",
+    "Uva",
+    "Sabaragamuwa"
+   ]
+  }
+ ],
+ "shops": [
+  {
+   "id": "s1",
+   "name": "Village Craft House",
+   "owner": "Kumari Perera",
+   "district": "Ratnapura",
+   "town": "Kuruwita",
+   "story": {
+    "en": "A women-led collective of 12 weavers turning locally harvested reed and rattan into baskets, trays and storage pieces using techniques passed down for three generations.",
+    "si": "කුරුවිට කාන්තා ශිල්පීන් 12 දෙනෙකුගේ පවුල් ව්‍යාපාරයක්. පරම්පරා ගණනක් පැරණි පන් සහ වේවැල් වියමන් ක්‍රම භාවිතා කරයි.",
+    "ta": "குருவிட்டவைச் சேர்ந்த 12 பெண் கைவினைஞர்களின் குடும்ப வணிகம். தலைமுறைகளாக வந்த நாணல் மற்றும் பிரம்பு நெசவு முறைகள்."
+   },
+   "badge": "business",
+   "pickups": [
+    {
+     "name": "Weaving workshop",
+     "address": "45/2, Temple Road, Kuruwita",
+     "district": "Ratnapura"
+    },
+    {
+     "name": "Ratnapura town collection point",
+     "address": "Shop 12, Main Street, Ratnapura",
+     "district": "Ratnapura"
+    }
+   ],
+   "pickup": true,
+   "own": {
+    "enabled": true,
+    "areas": [
+     {
+      "district": "Ratnapura",
+      "fee": 200,
+      "eta": "Same / next day"
+     },
+     {
+      "district": "Kegalle",
+      "fee": 350,
+      "eta": "1–2 days"
+     }
+    ],
+    "freeOver": 5000
+   },
+   "couriers": [
+    "c1",
+    "c2"
+   ],
+   "products": [
+    {
+     "name": {
+      "en": "Handwoven Reed Basket",
+      "si": "අතින් වියූ පන් කූඩය",
+      "ta": "கையால் நெய்த நாணல் கூடை"
+     },
+     "description": {
+      "en": "Sturdy everyday basket woven by hand from sun-dried reed. Perfect for market trips, storage or as a gift.",
+      "si": "හිරු එළියේ වියළූ පන් වලින් අතින් වියූ ශක්තිමත් කූඩයක්. පොළට යාමට, ගබඩා කිරීමට හෝ තෑග්ගක් ලෙස.",
+      "ta": "வெயிலில் உலர்த்திய நாணலால் கையால் நெய்த உறுதியான கூடை. சந்தைக்கு, சேமிப்புக்கு அல்லது பரிசாக."
+     },
+     "category": "baskets",
+     "unit": "piece",
+     "price": 1500,
+     "discountPrice": 1350,
+     "minQty": 1,
+     "maxQty": 60,
+     "tiers": [
+      [
+       10,
+       1280
+      ],
+      [
+       25,
+       1220
+      ],
+      [
+       50,
+       1180
+      ]
+     ],
+     "stock": 64,
+     "optionName": "Size",
+     "options": [
+      "Small",
+      "Medium",
+      "Large"
+     ],
+     "featured": true,
+     "availability": {
+      "type": "in-stock",
+      "days": 0,
+      "noticeHours": null,
+      "harvestWeekdays": null,
+      "season": null
+     }
+    },
+    {
+     "name": {
+      "en": "Rattan Storage Basket Set",
+      "si": "වේවැල් ගබඩා කූඩ කට්ටලය",
+      "ta": "பிரம்பு சேமிப்புக் கூடை தொகுப்பு"
+     },
+     "description": {
+      "en": "Set of three nesting storage baskets with lids. Made to order by our weavers in 5 days.",
+      "si": "කුරුවිට ශිල්පීන් විසින් වේවැලෙන් වියූ ප්‍රමාණ තුනක ගබඩා කූඩ කට්ටලයක්.",
+      "ta": "குருவிட்ட கைவினைஞர்கள் பிரம்பால் நெய்த மூன்று அளவு சேமிப்புக் கூடைகள்."
+     },
+     "category": "baskets",
+     "unit": "set",
+     "price": 2200,
+     "discountPrice": null,
+     "minQty": 1,
+     "maxQty": 20,
+     "tiers": [],
+     "stock": 7,
+     "optionName": null,
+     "options": [],
+     "featured": false,
+     "availability": {
+      "type": "made-to-order",
+      "days": 5,
+      "noticeHours": null,
+      "harvestWeekdays": null,
+      "season": null
+     }
+    },
+    {
+     "name": {
+      "en": "Palm Leaf Serving Tray",
+      "si": "තල් කොළ බඳුන් තැටිය",
+      "ta": "பனை ஓலை பரிமாறும் தட்டு"
+     },
+     "description": {
+      "en": "Lightweight serving tray woven from palmyrah leaves with a lacquered finish.",
+      "si": "තල් කොළ වලින් අතින් වියූ සැහැල්ලු බඳුන් තැටියක්.",
+      "ta": "பனை ஓலையால் கையால் நெய்த இலேசான பரிமாறும் தட்டு."
+     },
+     "category": "decor",
+     "unit": "piece",
+     "price": 950,
+     "discountPrice": null,
+     "minQty": 1,
+     "maxQty": 20,
+     "tiers": [],
+     "stock": 25,
+     "optionName": null,
+     "options": [],
+     "featured": false,
+     "availability": {
+      "type": "in-stock",
+      "days": 0,
+      "noticeHours": null,
+      "harvestWeekdays": null,
+      "season": null
+     }
+    },
+    {
+     "name": {
+      "en": "Handmade Gift Bag",
+      "si": "අතින් සෑදූ තෑගි බෑගය",
+      "ta": "கையால் செய்த பரிசுப் பை"
+     },
+     "description": {
+      "en": "Small woven gift bag for weddings, parties and return gifts. Custom tags, colours and sizes on request.",
+      "si": "මංගල උත්සව සහ සාද සඳහා කුඩා වියූ තෑගි බෑගයක්. ඔබට අවශ්‍ය ටැග්, වර්ණ සහ ප්‍රමාණ ඉල්ලිය හැක.",
+      "ta": "திருமணம் மற்றும் விழாக்களுக்கான சிறிய நெய்த பரிசுப் பை. உங்களுக்குத் தேவையான குறிச்சொல், நிறம், அளவு கேட்கலாம்."
+     },
+     "category": "baskets",
+     "unit": "piece",
+     "price": 1000,
+     "discountPrice": null,
+     "minQty": 1,
+     "maxQty": 20,
+     "tiers": [],
+     "stock": 45,
+     "optionName": null,
+     "options": [],
+     "featured": false,
+     "availability": {
+      "type": "in-stock",
+      "days": 0,
+      "noticeHours": null,
+      "harvestWeekdays": null,
+      "season": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "name": "Green Valley Farm",
+   "owner": "Nimal Rathnayake",
+   "district": "Badulla",
+   "town": "Bandarawela",
+   "story": {
+    "en": "Family farm in the misty hills of Bandarawela growing carrots, leeks, beans and cabbage with minimal chemicals. Harvested at dawn, dispatched the same day."
+   },
+   "badge": "identity",
+   "pickups": [
+    {
+     "name": "Farm gate",
+     "address": "Green Valley Estate, Ella Road, Bandarawela",
+     "district": "Badulla"
+    }
+   ],
+   "pickup": true,
+   "own": {
+    "enabled": true,
+    "areas": [
+     {
+      "district": "Badulla",
+      "fee": 150,
+      "eta": "Same day"
+     },
+     {
+      "district": "Nuwara Eliya",
+      "fee": 300,
+      "eta": "Next day"
+     },
+     {
+      "district": "Colombo",
+      "fee": 600,
+      "eta": "Wed & Sat truck"
+     },
+     {
+      "district": "Kandy",
+      "fee": 450,
+      "eta": "Wed & Sat truck"
+     }
+    ],
+    "freeOver": 4000
+   },
+   "couriers": [],
+   "products": [
+    {
+     "name": {
+      "en": "Fresh Up-country Carrots"
+     },
+     "description": {
+      "en": "Sweet, crunchy carrots harvested at dawn in Bandarawela. Daily availability may vary."
+     },
+     "category": "up-country-veg",
+     "unit": "kg",
+     "price": 420,
+     "discountPrice": 380,
+     "minQty": 1,
+     "maxQty": 10,
+     "tiers": [
+      [
+       5,
+       360
+      ]
+     ],
+     "stock": 140,
+     "optionName": null,
+     "options": [],
+     "featured": true,
+     "availability": {
+      "type": "in-stock",
+      "days": 0,
+      "noticeHours": null,
+      "harvestWeekdays": null,
+      "season": null
+     }
+    },
+    {
+     "name": {
+      "en": "Organic Leeks"
+     },
+     "description": {
+      "en": "Tender organic leeks grown without chemical fertiliser."
+     },
+     "category": "up-country-veg",
+     "unit": "kg",
+     "price": 360,
+     "discountPrice": null,
+     "minQty": 1,
+     "maxQty": 5,
+     "tiers": [],
+     "stock": 6,
+     "optionName": null,
+     "options": [],
+     "featured": false,
+     "availability": {
+      "type": "in-stock",
+      "days": 0,
+      "noticeHours": null,
+      "harvestWeekdays": null,
+      "season": null
+     }
+    },
+    {
+     "name": {
+      "en": "Mixed Vegetable Box"
+     },
+     "description": {
+      "en": "Weekly box of seasonal up-country vegetables — carrots, beans, leeks, cabbage and potatoes."
+     },
+     "category": "organic",
+     "unit": "box (5 kg)",
+     "price": 1800,
+     "discountPrice": 1590,
+     "minQty": 1,
+     "maxQty": 4,
+     "tiers": [],
+     "stock": 30,
+     "optionName": null,
+     "options": [],
+     "featured": true,
+     "availability": {
+      "type": "weekly",
+      "days": null,
+      "noticeHours": null,
+      "harvestWeekdays": [
+       1
+      ],
+      "season": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "name": "Amma's Kitchen",
+   "owner": "Shanthi Wijesinghe",
+   "district": "Kandy",
+   "town": "Peradeniya",
+   "story": {
+    "en": "Traditional Sri Lankan sweets, pickles and chutneys made in small batches using my grandmother's recipes — no preservatives, just love and local ingredients."
+   },
+   "badge": "identity",
+   "pickups": [
+    {
+     "name": "Amma's home kitchen",
+     "address": "18, Station Road, Peradeniya",
+     "district": "Kandy"
+    }
+   ],
+   "pickup": true,
+   "own": {
+    "enabled": true,
+    "areas": [
+     {
+      "district": "Kandy",
+      "fee": 200,
+      "eta": "Same day"
+     },
+     {
+      "district": "Matale",
+      "fee": 350,
+      "eta": "Next day"
+     }
+    ],
+    "freeOver": 3500
+   },
+   "couriers": [
+    "c1",
+    "c3"
+   ],
+   "products": [
+    {
+     "name": {
+      "en": "Kalu Dodol"
+     },
+     "description": {
+      "en": "Rich traditional dodol slow-cooked for 8 hours with coconut milk, rice flour and kithul jaggery."
+     },
+     "category": "sweets",
+     "unit": "500 g",
+     "price": 1200,
+     "discountPrice": null,
+     "minQty": 1,
+     "maxQty": 20,
+     "tiers": [],
+     "stock": 40,
+     "optionName": null,
+     "options": [],
+     "featured": true,
+     "availability": {
+      "type": "in-stock",
+      "days": 1,
+      "noticeHours": null,
+      "harvestWeekdays": null,
+      "season": null
+     }
+    },
+    {
+     "name": {
+      "en": "Lime Pickle"
+     },
+     "description": {
+      "en": "Tangy, spicy lime pickle matured for three weeks. No artificial preservatives."
+     },
+     "category": "pickles-chutney",
+     "unit": "350 g jar",
+     "price": 650,
+     "discountPrice": null,
+     "minQty": 1,
+     "maxQty": 20,
+     "tiers": [
+      [
+       6,
+       610
+      ],
+      [
+       12,
+       570
+      ]
+     ],
+     "stock": 55,
+     "optionName": null,
+     "options": [],
+     "featured": false,
+     "availability": {
+      "type": "in-stock",
+      "days": 0,
+      "noticeHours": null,
+      "harvestWeekdays": null,
+      "season": null
+     }
+    },
+    {
+     "name": {
+      "en": "Kokis Festive Pack"
+     },
+     "description": {
+      "en": "Crispy kokis for the festive season. Pre-order now — dispatched in 3 days."
+     },
+     "category": "snacks",
+     "unit": "pack of 25",
+     "price": 1450,
+     "discountPrice": null,
+     "minQty": 1,
+     "maxQty": 20,
+     "tiers": [],
+     "stock": 0,
+     "optionName": null,
+     "options": [],
+     "featured": false,
+     "availability": {
+      "type": "pre-order",
+      "days": 3,
+      "noticeHours": null,
+      "harvestWeekdays": null,
+      "season": null
+     }
+    },
+    {
+     "name": {
+      "en": "Homemade Butter Cake",
+      "si": "ගෙදර හැදූ බටර් කේක්",
+      "ta": "வீட்டில் செய்த பட்டர் கேக்"
+     },
+     "description": {
+      "en": "Soft butter cake baked fresh for your order with village eggs. Please order 48 hours before you need it.",
+      "si": "ගමේ බිත්තර යොදා ඔබේ ඇණවුමටම පිළිස්සූ මෘදු බටර් කේක්. අවශ්‍ය වේලාවට පැය 48කට පෙර ඇණවුම් කරන්න.",
+      "ta": "நாட்டு முட்டையுடன் உங்கள் ஆர்டருக்காகவே சுடப்படும் மென்மையான பட்டர் கேக். தேவைப்படும் நேரத்திற்கு 48 மணி நேரம் முன் ஆர்டர் செய்யவும்."
+     },
+     "category": "sweets",
+     "unit": "1 kg cake",
+     "price": 1800,
+     "discountPrice": null,
+     "minQty": 1,
+     "maxQty": 5,
+     "tiers": [],
+     "stock": 0,
+     "optionName": null,
+     "options": [],
+     "featured": false,
+     "availability": {
+      "type": "notice",
+      "days": null,
+      "noticeHours": 48,
+      "harvestWeekdays": null,
+      "season": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "name": "Ruhuna Batik Studio",
+   "owner": "Dilan Jayasuriya",
+   "district": "Galle",
+   "town": "Hikkaduwa",
+   "story": {
+    "en": "Hand-drawn, hand-dyed batik sarongs, shirts and wall hangings inspired by the southern coast. Each piece is one of a kind."
+   },
+   "badge": "business",
+   "pickups": [
+    {
+     "name": "Batik studio",
+     "address": "7, Galle Road, Hikkaduwa",
+     "district": "Galle"
+    }
+   ],
+   "pickup": true,
+   "own": {
+    "enabled": true,
+    "areas": [
+     {
+      "district": "Galle",
+      "fee": 250,
+      "eta": "Next day"
+     }
+    ],
+    "freeOver": 6000
+   },
+   "couriers": [
+    "c1",
+    "c2"
+   ],
+   "products": [
+    {
+     "name": {
+      "en": "Hand-drawn Batik Sarong"
+     },
+     "description": {
+      "en": "Pure cotton sarong with a hand-drawn wave motif, dyed using traditional wax-resist batik."
+     },
+     "category": "sarongs",
+     "unit": "piece",
+     "price": 3800,
+     "discountPrice": 3400,
+     "minQty": 1,
+     "maxQty": 20,
+     "tiers": [],
+     "stock": 12,
+     "optionName": "Colour",
+     "options": [
+      "Ocean blue",
+      "Sunset orange",
+      "Forest green"
+     ],
+     "featured": true,
+     "availability": {
+      "type": "in-stock",
+      "days": 0,
+      "noticeHours": null,
+      "harvestWeekdays": null,
+      "season": null
+     }
+    },
+    {
+     "name": {
+      "en": "Batik Shirt – Men"
+     },
+     "description": {
+      "en": "Short-sleeve batik shirt in breathable cotton. Every print is unique."
+     },
+     "category": "batik",
+     "unit": "piece",
+     "price": 4500,
+     "discountPrice": null,
+     "minQty": 1,
+     "maxQty": 20,
+     "tiers": [],
+     "stock": 9,
+     "optionName": "Size",
+     "options": [
+      "S",
+      "M",
+      "L",
+      "XL"
+     ],
+     "featured": false,
+     "availability": {
+      "type": "in-stock",
+      "days": 0,
+      "noticeHours": null,
+      "harvestWeekdays": null,
+      "season": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "s5",
+   "name": "Matale Spice Garden",
+   "owner": "Ruwan Bandara",
+   "district": "Matale",
+   "town": "Ukuwela",
+   "story": {
+    "en": "Third-generation spice growers. True Ceylon cinnamon, pepper, cloves and cardamom — sun-dried and packed at our own garden."
+   },
+   "badge": "business",
+   "pickups": [
+    {
+     "name": "Spice garden shop",
+     "address": "Matale–Kandy Road, Ukuwela",
+     "district": "Matale"
+    }
+   ],
+   "pickup": true,
+   "own": {
+    "enabled": true,
+    "areas": [
+     {
+      "district": "Matale",
+      "fee": 200,
+      "eta": "Same day"
+     },
+     {
+      "district": "Kandy",
+      "fee": 300,
+      "eta": "Next day"
+     }
+    ],
+    "freeOver": 4000
+   },
+   "couriers": [
+    "c1",
+    "c2",
+    "c3"
+   ],
+   "products": [
+    {
+     "name": {
+      "en": "True Ceylon Cinnamon Quills"
+     },
+     "description": {
+      "en": "Alba-grade Ceylon cinnamon quills, hand-rolled and sun-dried in Matale."
+     },
+     "category": "whole-spices",
+     "unit": "100 g",
+     "price": 980,
+     "discountPrice": null,
+     "minQty": 1,
+     "maxQty": 20,
+     "tiers": [],
+     "stock": 80,
+     "optionName": "Weight",
+     "options": [
+      "100 g",
+      "250 g",
+      "500 g"
+     ],
+     "featured": true,
+     "availability": {
+      "type": "in-stock",
+      "days": 0,
+      "noticeHours": null,
+      "harvestWeekdays": null,
+      "season": null
+     }
+    },
+    {
+     "name": {
+      "en": "Black Pepper"
+     },
+     "description": {
+      "en": "Bold, aromatic whole black pepper from our Ukuwela garden."
+     },
+     "category": "whole-spices",
+     "unit": "200 g",
+     "price": 750,
+     "discountPrice": null,
+     "minQty": 1,
+     "maxQty": 20,
+     "tiers": [],
+     "stock": 64,
+     "optionName": null,
+     "options": [],
+     "featured": false,
+     "availability": {
+      "type": "in-stock",
+      "days": 0,
+      "noticeHours": null,
+      "harvestWeekdays": null,
+      "season": null
+     }
+    },
+    {
+     "name": {
+      "en": "Roasted Curry Powder"
+     },
+     "description": {
+      "en": "Freshly roasted and ground Sri Lankan curry powder — the secret to a perfect curry."
+     },
+     "category": "spice-powders",
+     "unit": "250 g",
+     "price": 540,
+     "discountPrice": null,
+     "minQty": 1,
+     "maxQty": 20,
+     "tiers": [],
+     "stock": 4,
+     "optionName": null,
+     "options": [],
+     "featured": false,
+     "availability": {
+      "type": "in-stock",
+      "days": 0,
+      "noticeHours": null,
+      "harvestWeekdays": null,
+      "season": null
+     }
+    },
+    {
+     "name": {
+      "en": "Ceylon Green Tea"
+     },
+     "description": {
+      "en": "Smooth, refreshing green tea from small-holder estates."
+     },
+     "category": "ceylon-tea",
+     "unit": "200 g",
+     "price": 1100,
+     "discountPrice": null,
+     "minQty": 1,
+     "maxQty": 20,
+     "tiers": [
+      [
+       5,
+       1030
+      ],
+      [
+       10,
+       970
+      ]
+     ],
+     "stock": 50,
+     "optionName": null,
+     "options": [],
+     "featured": false,
+     "availability": {
+      "type": "in-stock",
+      "days": 0,
+      "noticeHours": null,
+      "harvestWeekdays": null,
+      "season": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "s6",
+   "name": "Kithul Treasures",
+   "owner": "Sunil Gunawardena",
+   "district": "Kegalle",
+   "town": "Kitulgala",
+   "story": {
+    "en": "Pure kithul treacle and jaggery tapped from wild palms in the Kitulgala rainforest by traditional tappers."
+   },
+   "badge": "identity",
+   "pickups": [
+    {
+     "name": "Kithul collection hut",
+     "address": "Kelani Valley Road, Kitulgala",
+     "district": "Kegalle"
+    }
+   ],
+   "pickup": true,
+   "own": {
+    "enabled": false,
+    "areas": [],
+    "freeOver": null
+   },
+   "couriers": [
+    "c2"
+   ],
+   "products": [
+    {
+     "name": {
+      "en": "Pure Kithul Treacle"
+     },
+     "description": {
+      "en": "100% pure kithul treacle — tapped, filtered and boiled by traditional tappers in Kitulgala."
+     },
+     "category": "kithul-products",
+     "unit": "750 ml",
+     "price": 1650,
+     "discountPrice": null,
+     "minQty": 1,
+     "maxQty": 20,
+     "tiers": [],
+     "stock": 22,
+     "optionName": null,
+     "options": [],
+     "featured": true,
+     "availability": {
+      "type": "in-stock",
+      "days": 0,
+      "noticeHours": null,
+      "harvestWeekdays": null,
+      "season": null
+     }
+    },
+    {
+     "name": {
+      "en": "Kithul Jaggery"
+     },
+     "description": {
+      "en": "Soft, fudgy kithul jaggery — perfect with tea or for desserts."
+     },
+     "category": "kithul-products",
+     "unit": "500 g",
+     "price": 900,
+     "discountPrice": null,
+     "minQty": 1,
+     "maxQty": 20,
+     "tiers": [],
+     "stock": 35,
+     "optionName": null,
+     "options": [],
+     "featured": false,
+     "availability": {
+      "type": "in-stock",
+      "days": 0,
+      "noticeHours": null,
+      "harvestWeekdays": null,
+      "season": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "s7",
+   "name": "Coconut Grove Crafts",
+   "owner": "Ayesha Fernando",
+   "district": "Gampaha",
+   "town": "Minuwangoda",
+   "story": {
+    "en": "Eco-friendly coir mats, coconut-shell bowls and planters made by home-based artisans in Minuwangoda."
+   },
+   "badge": "identity",
+   "pickups": [
+    {
+     "name": "Home workshop",
+     "address": "22, Church Road, Minuwangoda",
+     "district": "Gampaha"
+    }
+   ],
+   "pickup": true,
+   "own": {
+    "enabled": true,
+    "areas": [
+     {
+      "district": "Gampaha",
+      "fee": 200,
+      "eta": "Next day"
+     },
+     {
+      "district": "Colombo",
+      "fee": 300,
+      "eta": "1–2 days"
+     }
+    ],
+    "freeOver": 5000
+   },
+   "couriers": [
+    "c1"
+   ],
+   "products": [
+    {
+     "name": {
+      "en": "Coir Door Mat"
+     },
+     "description": {
+      "en": "Durable, natural coir door mat hand-woven from coconut husk fibre."
+     },
+     "category": "coir-products",
+     "unit": "piece",
+     "price": 1100,
+     "discountPrice": null,
+     "minQty": 1,
+     "maxQty": 20,
+     "tiers": [],
+     "stock": 28,
+     "optionName": null,
+     "options": [],
+     "featured": false,
+     "availability": {
+      "type": "in-stock",
+      "days": 0,
+      "noticeHours": null,
+      "harvestWeekdays": null,
+      "season": null
+     }
+    },
+    {
+     "name": {
+      "en": "Coconut Shell Bowl Set"
+     },
+     "description": {
+      "en": "Polished coconut-shell bowls — eco-friendly, food-safe and beautiful."
+     },
+     "category": "wood-carving",
+     "unit": "set of 4",
+     "price": 1750,
+     "discountPrice": null,
+     "minQty": 1,
+     "maxQty": 20,
+     "tiers": [],
+     "stock": 14,
+     "optionName": null,
+     "options": [],
+     "featured": false,
+     "availability": {
+      "type": "in-stock",
+      "days": 0,
+      "noticeHours": null,
+      "harvestWeekdays": null,
+      "season": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "s8",
+   "name": "Ruhuna Dairy Farm",
+   "owner": "Chaminda Silva",
+   "district": "Matara",
+   "town": "Akuressa",
+   "story": {
+    "en": "Buffalo curd set in clay pots, fresh ghee and free-range village eggs from our small family farm."
+   },
+   "badge": "identity",
+   "pickups": [
+    {
+     "name": "Dairy farm",
+     "address": "Kotapola Road, Akuressa",
+     "district": "Matara"
+    }
+   ],
+   "pickup": true,
+   "own": {
+    "enabled": true,
+    "areas": [
+     {
+      "district": "Matara",
+      "fee": 150,
+      "eta": "Same morning"
+     },
+     {
+      "district": "Galle",
+      "fee": 300,
+      "eta": "Next morning"
+     }
+    ],
+    "freeOver": 3000
+   },
+   "couriers": [],
+   "products": [
+    {
+     "name": {
+      "en": "Buffalo Curd (Clay Pot)"
+     },
+     "description": {
+      "en": "Thick, creamy buffalo curd set in a traditional clay pot. Best enjoyed with kithul treacle."
+     },
+     "category": "curd",
+     "unit": "1 L pot",
+     "price": 850,
+     "discountPrice": null,
+     "minQty": 1,
+     "maxQty": 6,
+     "tiers": [],
+     "stock": 20,
+     "optionName": null,
+     "options": [],
+     "featured": true,
+     "availability": {
+      "type": "in-stock",
+      "days": 0,
+      "noticeHours": null,
+      "harvestWeekdays": null,
+      "season": null
+     }
+    },
+    {
+     "name": {
+      "en": "Free-range Village Eggs"
+     },
+     "description": {
+      "en": "Eggs from free-roaming village hens fed on natural grains."
+     },
+     "category": "village-eggs",
+     "unit": "10 eggs",
+     "price": 720,
+     "discountPrice": null,
+     "minQty": 1,
+     "maxQty": 5,
+     "tiers": [],
+     "stock": 45,
+     "optionName": null,
+     "options": [],
+     "featured": false,
+     "availability": {
+      "type": "in-stock",
+      "days": 0,
+      "noticeHours": null,
+      "harvestWeekdays": null,
+      "season": null
+     }
+    },
+    {
+     "name": {
+      "en": "Pure Cow Ghee"
+     },
+     "description": {
+      "en": "Slow-simmered pure ghee with a rich nutty aroma."
+     },
+     "category": "ghee",
+     "unit": "500 ml",
+     "price": 1900,
+     "discountPrice": null,
+     "minQty": 1,
+     "maxQty": 20,
+     "tiers": [],
+     "stock": 16,
+     "optionName": null,
+     "options": [],
+     "featured": false,
+     "availability": {
+      "type": "in-stock",
+      "days": 0,
+      "noticeHours": null,
+      "harvestWeekdays": null,
+      "season": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "s9",
+   "name": "Herbal Roots Lanka",
+   "owner": "Thilini Senanayake",
+   "district": "Colombo",
+   "town": "Homagama",
+   "story": {
+    "en": "Ayurveda-inspired oils, balms and handmade soaps using herbs grown in our home garden."
+   },
+   "badge": "identity",
+   "pickups": [
+    {
+     "name": "Home studio",
+     "address": "9, High Level Road, Homagama",
+     "district": "Colombo"
+    }
+   ],
+   "pickup": false,
+   "own": {
+    "enabled": true,
+    "areas": [
+     {
+      "district": "Colombo",
+      "fee": 250,
+      "eta": "Next day"
+     },
+     {
+      "district": "Gampaha",
+      "fee": 350,
+      "eta": "1–2 days"
+     }
+    ],
+    "freeOver": 4500
+   },
+   "couriers": [
+    "c1",
+    "c2"
+   ],
+   "products": [
+    {
+     "name": {
+      "en": "Herbal Hair Oil"
+     },
+     "description": {
+      "en": "Traditional herbal hair oil with bhringraj, gotukola and coconut oil."
+     },
+     "category": "ayurvedic-oils",
+     "unit": "200 ml",
+     "price": 1250,
+     "discountPrice": null,
+     "minQty": 1,
+     "maxQty": 20,
+     "tiers": [],
+     "stock": 33,
+     "optionName": null,
+     "options": [],
+     "featured": false,
+     "availability": {
+      "type": "in-stock",
+      "days": 0,
+      "noticeHours": null,
+      "harvestWeekdays": null,
+      "season": null
+     }
+    },
+    {
+     "name": {
+      "en": "Handmade Neem Soap"
+     },
+     "description": {
+      "en": "Cold-process soap with neem and turmeric for gentle, natural cleansing."
+     },
+     "category": "herbal-soaps",
+     "unit": "bar",
+     "price": 450,
+     "discountPrice": null,
+     "minQty": 1,
+     "maxQty": 200,
+     "tiers": [
+      [
+       10,
+       405
+      ],
+      [
+       50,
+       360
+      ],
+      [
+       100,
+       315
+      ]
+     ],
+     "stock": 240,
+     "optionName": null,
+     "options": [],
+     "featured": false,
+     "availability": {
+      "type": "in-stock",
+      "days": 0,
+      "noticeHours": null,
+      "harvestWeekdays": null,
+      "season": null
+     }
+    }
+   ]
+  },
+  {
+   "id": "s10",
+   "name": "Sabaragamuwa Fresh Harvest",
+   "owner": "Priyantha Jayalath",
+   "district": "Ratnapura",
+   "town": "Pelmadulla",
+   "story": {
+    "en": "A group of 18 smallholder farmers around Pelmadulla and Eheliyagoda growing leafy greens, low-country vegetables and Ratnapura's famous rambutan and mangosteen. Picked in the morning, delivered across Ratnapura the same day.",
+    "si": "පැල්මඩුල්ල සහ ඇහැළියගොඩ අවට කුඩා ගොවීන් 18 දෙනෙකුගේ සමූහයකි. කොළ වර්ග, පහතරට එළවළු සහ රත්නපුරේ ප්‍රසිද්ධ රඹුටන්, මැංගුස් වගා කරයි.",
+    "ta": "பெல்மடுல்ல மற்றும் எஹெலியகொட பகுதியின் 18 சிறு விவசாயிகளின் குழு. கீரைகள், தாழ்நில காய்கறிகள் மற்றும் இரத்தினபுரியின் புகழ்பெற்ற ரம்புட்டான், மங்குஸ்தான்."
+   },
+   "badge": "business",
+   "pickups": [
+    {
+     "name": "Collection shed",
+     "address": "Rakwana Road, Pelmadulla",
+     "district": "Ratnapura"
+    },
+    {
+     "name": "Saturday pola stall",
+     "address": "Ratnapura Public Market, Ratnapura",
+     "district": "Ratnapura"
+    }
+   ],
+   "pickup": true,
+   "own": {
+    "enabled": true,
+    "areas": [
+     {
+      "district": "Ratnapura",
+      "fee": 150,
+      "eta": "Same day"
+     },
+     {
+      "district": "Kegalle",
+      "fee": 300,
+      "eta": "Next day"
+     }
+    ],
+    "freeOver": 3000
+   },
+   "couriers": [
+    "c3"
+   ],
+   "products": [
+    {
+     "name": {
+      "en": "Fresh Gotukola Bundle",
+      "si": "නැවුම් ගොටුකොළ මිටිය",
+      "ta": "புதிய வல்லாரைக் கீரைக் கட்டு"
+     },
+     "description": {
+      "en": "Tender gotukola (Centella) picked this morning in Pelmadulla — perfect for mallum and kola kenda.",
+      "si": "අද උදේ පැල්මඩුල්ලේ කැඩූ ළපටි ගොටුකොළ — මැල්ලුමට සහ කොළ කැඳට ඉතා හොඳයි.",
+      "ta": "இன்று காலை பெல்மடுல்லவில் பறித்த இளம் வல்லாரை — சம்பல் மற்றும் கஞ்சிக்கு சிறந்தது."
+     },
+     "category": "leafy-greens",
+     "unit": "bundle",
+     "price": 120,
+     "discountPrice": null,
+     "minQty": 1,
+     "maxQty": 10,
+     "tiers": [],
+     "stock": 60,
+     "optionName": null,
+     "options": [],
+     "featured": true,
+     "availability": {
+      "type": "in-stock",
+      "days": 0,
+      "noticeHours": null,
+      "harvestWeekdays": null,
+      "season": null
+     }
+    },
+    {
+     "name": {
+      "en": "Kankun (Water Spinach)",
+      "si": "කංකුං",
+      "ta": "வள்ளல் கீரை (கங்குன்)"
+     },
+     "description": {
+      "en": "Crisp kankun grown in clean paddy-side water channels around Eheliyagoda.",
+      "si": "ඇහැළියගොඩ පිරිසිදු වතුරේ වැවූ නැවුම් කංකුං.",
+      "ta": "எஹெலியகொட சுத்தமான நீரில் வளர்ந்த புதிய வள்ளல் கீரை."
+     },
+     "category": "leafy-greens",
+     "unit": "bundle",
+     "price": 100,
+     "discountPrice": null,
+     "minQty": 1,
+     "maxQty": 10,
+     "tiers": [],
+     "stock": 45,
+     "optionName": null,
+     "options": [],
+     "featured": false,
+     "availability": {
+      "type": "in-stock",
+      "days": 0,
+      "noticeHours": null,
+      "harvestWeekdays": null,
+      "season": null
+     }
+    },
+    {
+     "name": {
+      "en": "Ratnapura Rambutan",
+      "si": "රත්නපුර රඹුටන්",
+      "ta": "இரத்தினபுரி ரம்புட்டான்"
+     },
+     "description": {
+      "en": "Sweet, juicy rambutan from Ratnapura's fruit orchards — seasonal, harvested to order.",
+      "si": "රත්නපුර පලතුරු වතු වලින් ඇණවුම අනුව කඩන පැණිරස, යුෂ සහිත රඹුටන්.",
+      "ta": "இரத்தினபுரி பழத்தோட்டங்களில் ஆர்டருக்கு ஏற்ப பறிக்கப்படும் இனிப்பான ரம்புட்டான்."
+     },
+     "category": "tropical-fruits",
+     "unit": "kg",
+     "price": 650,
+     "discountPrice": 560,
+     "minQty": 1,
+     "maxQty": 8,
+     "tiers": [],
+     "stock": 80,
+     "optionName": null,
+     "options": [],
+     "featured": true,
+     "availability": {
+      "type": "in-stock",
+      "days": 0,
+      "noticeHours": null,
+      "harvestWeekdays": null,
+      "season": null
+     }
+    },
+    {
+     "name": {
+      "en": "Mangosteen",
+      "si": "මැංගුස්",
+      "ta": "மங்குஸ்தான்"
+     },
+     "description": {
+      "en": "The \"queen of fruits\" from Sabaragamuwa smallholdings. Limited seasonal stock.",
+      "si": "සබරගමුව ගෙවතු වලින් \"පලතුරු රැජින\" — සීමිත කාලීන තොගය.",
+      "ta": "சப்ரகமுவ சிறு தோட்டங்களிலிருந்து \"பழங்களின் அரசி\" — குறைந்த பருவகால இருப்பு."
+     },
+     "category": "tropical-fruits",
+     "unit": "kg",
+     "price": 900,
+     "discountPrice": null,
+     "minQty": 1,
+     "maxQty": 5,
+     "tiers": [],
+     "stock": 25,
+     "optionName": null,
+     "options": [],
+     "featured": false,
+     "availability": {
+      "type": "season",
+      "days": null,
+      "noticeHours": null,
+      "harvestWeekdays": null,
+      "season": [
+       5,
+       8
+      ]
+     }
+    },
+    {
+     "name": {
+      "en": "Low-country Vegetable Pack",
+      "si": "පහතරට එළවළු පැකට්ටුව",
+      "ta": "தாழ்நில காய்கறிப் பொதி"
+     },
+     "description": {
+      "en": "Brinjal, okra, long beans, snake gourd and pumpkin — a week of fresh vegetables for a family of four.",
+      "si": "වම්බටු, බණ්ඩක්කා, මෑ, පතෝල සහ වට්ටක්කා — හතර දෙනෙකුගේ පවුලකට සතියකට ප්‍රමාණවත්.",
+      "ta": "கத்தரி, வெண்டை, பயறு, புடலை மற்றும் பூசணி — நால்வர் குடும்பத்துக்கு ஒரு வாரத்துக்கு."
+     },
+     "category": "organic",
+     "unit": "pack (4 kg)",
+     "price": 1400,
+     "discountPrice": 1250,
+     "minQty": 1,
+     "maxQty": 4,
+     "tiers": [],
+     "stock": 30,
+     "optionName": null,
+     "options": [],
+     "featured": false,
+     "availability": {
+      "type": "weekly",
+      "days": null,
+      "noticeHours": null,
+      "harvestWeekdays": [
+       2,
+       5
+      ],
+      "season": null
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -5,7 +5,7 @@ import { NotificationEvent } from '../src/modules/notifications/enums/notificati
 import { messageText } from '../src/modules/notifications/services/message-texts.js';
 import { Language } from '../src/modules/users/enums/language.enum.js';
 import { RequirementsService } from '../src/modules/buying-requirements/services/requirements.service.js';
-import { PNG, start, type World } from './helpers.js';
+import { PNG, start, type World, putFile } from './helpers.js';
 import { shopKit, type User } from './shop.js';
 
 const [COLOMBO, RATNAPURA, NOWHERE] = [1, 7, 12];
@@ -30,7 +30,7 @@ describe('Wholesale between businesses (B2B)', () => {
   async function buyer(name: string): Promise<Biz> {
     const u = await w.user(name);
     await u.call('put', '/seller/application').send({ kind: 'registered', businessName: name, ownerName: 'Kumari Perera', nicNumber: '856543210V', brNumber: 'PV 1234', districtId: COLOMBO }).expect(200);
-    for (const t of ['nic', 'br']) await u.call('post', '/seller/application/documents').field('type', t).attach('file', PNG, 'a.png').expect(200);
+    for (const t of ['nic', 'br']) await u.call('post', '/seller/application/documents').send({ type: t, fileKey: await putFile(u) }).expect(200);
     const { id } = (await u.call('post', '/seller/application/submit').send({ acceptTerms: true }).expect(200)).body;
     const b = (await admin.call('post', `/admin/sellers/${id}/start-review`).expect(200)).body;
     for (const d of Object.values(b.documentIds)) await admin.call('post', `/admin/documents/${d}/approve`).expect(200);
@@ -143,9 +143,9 @@ describe('Wholesale between businesses (B2B)', () => {
       await craft.u.call('post', `/b2b/conversations/${id}/messages`).send({ productId: basket.id }).expect(201);
       expect(await code(hotel.u.call('post', `/b2b/conversations/${id}/messages`).send({ productId: basket.id }), 404)).toBe('PRODUCT_NOT_FOUND');
       expect(await code(hotel.u.call('post', `/b2b/conversations/${id}/messages`).send({ text: ' ' }), 400)).toBe('MESSAGE_EMPTY');
-      const m = (await hotel.u.call('post', `/b2b/conversations/${id}/messages`).field('text', 'The plan').attach('files', PNG, 'සැලැස්ම.png').attach('files', Buffer.concat([Buffer.from('%PDF-1.7\n'), Buffer.alloc(50)]), 'plan.pdf').expect(201)).body;
+      const m = (await hotel.u.call('post', `/b2b/conversations/${id}/messages`).send({ text: 'The plan', files: [{ key: await putFile(hotel.u), name: 'සැලැස්ම.png' }, { key: await putFile(hotel.u, Buffer.concat([Buffer.from('%PDF-1.7\n'), Buffer.alloc(50)])), name: 'plan.pdf' }] }).expect(201)).body;
       expect(m).toMatchObject({ text: 'The plan', fromMe: true, files: [{ name: 'සැලැස්ම.png' }, { name: 'plan.pdf' }] });
-      await hotel.u.call('post', `/b2b/conversations/${id}/messages`).attach('files', Buffer.from('MZ program'), 'x.png').expect((r) => { if (r.status < 400 || r.status > 499) throw new Error(`status ${r.status}`); });
+      await hotel.u.call('post', `/b2b/conversations/${id}/messages`).send({ files: [{ key: await putFile(hotel.u, Buffer.from('MZ program')), name: 'x.png' }] }).expect(400);
       const newer = (await craft.u.call('get', `/b2b/conversations/${id}/messages?after=${all[0].seq}`)).body;
       expect(newer.map((x: any) => x.product?.name.en ?? x.text)).toEqual(['Reed Basket', 'The plan']);
       const link = (await craft.u.call('get', `/b2b/conversations/${id}/files/${m.files[0].id}`).expect(200)).body;
@@ -154,7 +154,7 @@ describe('Wholesale between businesses (B2B)', () => {
 
     it('is closed to everyone else (B2B-08)', async () => {
       const id = await chat(hotel, craft);
-      const file = (await hotel.u.call('post', `/b2b/conversations/${id}/messages`).attach('files', PNG, 'a.png').expect(201)).body.files[0].id;
+      const file = (await hotel.u.call('post', `/b2b/conversations/${id}/messages`).send({ files: [{ key: await putFile(hotel.u) }] }).expect(201)).body.files[0].id;
       const others = await chat(home, craft);
       for (const who of [home.u, customer, admin]) for (const path of ['', '/messages', `/files/${file}`, '/quotations', '/inquiries']) expect([403, 404]).toContain((await who.call('get', `/b2b/conversations/${id}${path}`)).status);
       await home.u.call('post', `/b2b/conversations/${id}/messages`).send({ text: 'Let me in' }).expect(404);

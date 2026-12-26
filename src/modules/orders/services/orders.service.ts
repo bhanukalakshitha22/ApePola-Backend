@@ -16,7 +16,7 @@ import { StockService } from '../../products/services/stock.service.js';
 import { PromotionsService } from '../../promotions/services/promotions.service.js';
 import { AddressesService } from '../../users/services/addresses.service.js';
 import { UsersService } from '../../users/services/users.service.js';
-import type { OrderFilterDto, PlaceOrderDto } from '../dtos/orders.dto.js';
+import type { OrderFilterDto, PlaceOrderDto, StaffOrderFilterDto } from '../dtos/orders.dto.js';
 import { AutoReason, PaymentMethod, SuborderStatus as S } from '../enums/orders.enums.js';
 import { OrdersRepository } from '../repository/orders.repository.js';
 import { canMove, checkMove, letter, MAX_UNPAID_ORDERS, payBefore } from '../validators/order-rules.js';
@@ -123,6 +123,11 @@ export class OrdersService {
 
   // ---- for the checkout module ----
   async numberOf(orderId: string) { return (await this.orders.byId(orderId))!.number; }
+  async parcelNumber(id: string) { return (await this.orders.parcel(id))!.number; }
+  async briefOf(orderId: string) {
+    const [o] = await this.orders.full([(await this.orders.byId(orderId))!]);
+    return { orderNumber: o.number, orderCancelled: o.parcels.every((p) => p.status === S.Cancelled) };
+  }
   /** The customer can still pay, and may change the method (PAY-04). */
   startPaying(userId: string, number: string, method: `${PaymentMethod}`) {
     return this.tx.run(async () => {
@@ -195,7 +200,7 @@ export class OrdersService {
   }
 
   // ---- staff ----
-  async search(f: OrderFilterDto) { const [rows, total] = await this.orders.all(f); return paged(await this.views.forStaff(await this.orders.full(rows)), total, f); }
+  async search(f: StaffOrderFilterDto) { const [rows, total] = await this.orders.all(f); return paged(await this.views.forStaff(await this.orders.full(rows)), total, f); }
   async forStaff(number: string) {
     const o = await this.orders.byNumber(number);
     if (!o) throw this.missing();

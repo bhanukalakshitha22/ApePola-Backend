@@ -8,6 +8,7 @@ import { RolesRepository } from '../repository/roles.repository.js';
 export class RolesService {
   constructor(private readonly roles: RolesRepository, private readonly audit: AuditLogsService, private readonly tx: TransactionService) {}
   of(userId: string) { return this.roles.of(userId); }
+  ofMany(userIds: string[]) { return this.roles.ofMany(userIds); }
   /** Everyone with this role. */
   with(role: StaffRole) { return this.roles.with(role); }
 

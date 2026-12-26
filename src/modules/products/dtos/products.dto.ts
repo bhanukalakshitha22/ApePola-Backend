@@ -1,6 +1,6 @@
 import { PartialType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsBoolean, IsEnum, IsInt, IsNotEmpty, IsNumber, IsObject, IsOptional, IsString, IsUUID, Max, MaxLength, Min, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsBoolean, IsEnum, IsIn, IsInt, IsNotEmpty, IsNumber, IsObject, IsOptional, IsString, IsUUID, Max, MaxLength, Min, ValidateNested } from 'class-validator';
 import { PageDto } from '../../../common/dtos/page.dto.js';
 import { Trim } from '../../../common/validators/index.js';
 import { AvailabilityType, ChangeStatus, ProductStatus } from '../enums/products.enums.js';
@@ -68,11 +68,20 @@ export class UpdateProductDto extends PartialType(CreateProductDto) {
   @IsOptional() @IsArray() @ArrayMaxSize(8) @ArrayUnique() @IsUUID('all', { each: true }) images?: string[];
 }
 export class SetStockDto {
-  @Whole(0, 1_000_000) stock: number;
+  /** The new number, after counting. Send this or `change`. */
+  @IsOptional() @Whole(0, 1_000_000) stock?: number;
+  /** Add (5) or take away (-2). Better than `stock`, because an order at the same moment is not lost. */
+  @IsOptional() @Whole(-1_000_000, 1_000_000) change?: number;
   @Trim() @IsString() @IsNotEmpty() @MaxLength(200) reason: string;
 }
 export class SellerProductFilterDto extends PageDto {
   @IsOptional() @IsEnum(ProductStatus) status?: ProductStatus;
   @IsOptional() @Trim() @IsString() @MaxLength(100) q?: string;
+  /** "low": below the level that the seller chose, or sold out. */
+  @IsOptional() @IsIn(['low']) stock?: 'low';
 }
-export class ChangeFilterDto extends PageDto { @IsEnum(ChangeStatus) status: ChangeStatus = ChangeStatus.Waiting; }
+export class ChangeFilterDto extends PageDto {
+  @IsEnum(ChangeStatus) status: ChangeStatus = ChangeStatus.Waiting;
+  /** A part of the product's or the shop's name. */
+  @IsOptional() @Trim() @IsString() @MaxLength(100) q?: string;
+}

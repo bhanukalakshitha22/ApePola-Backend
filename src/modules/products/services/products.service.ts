@@ -1,14 +1,14 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { type PageDto, paged } from '../../../common/dtos/page.dto.js';
 import { TransactionService } from '../../../services/database/transaction.service.js';
-import { StorageService, type Upload } from '../../../services/storage/storage.service.js';
+import { StorageService } from '../../../services/storage/storage.service.js';
 import { ApplicationsService } from '../../sellers/services/applications.service.js';
 import { StoresService } from '../../stores/services/stores.service.js';
 import { SubscriptionService } from '../../subscription/services/subscription.service.js';
 import { TaxonomyService } from '../../taxonomy/services/taxonomy.service.js';
 import type { CreateProductDto, SellerProductFilterDto, SetStockDto, UpdateProductDto } from '../dtos/products.dto.js';
 import { AvailabilityType, ChangeStatus, ProductStatus as S } from '../enums/products.enums.js';
-import type { Content, Product, ProductTexts } from '../models/products.models.js';
+import type { Content, Product, ProductTexts, ProductVariant } from '../models/products.models.js';
 import { type FullProduct, ProductsRepository } from '../repository/products.repository.js';
 import { checkDetails, checkFood, checkPhotos, cleanAvailability, type Details, type VariantInput } from '../validators/product-rules.js';
 import { isLimited } from './availability.js';
@@ -30,11 +30,14 @@ export class ProductsService {
   async list(ownerId: string, f: SellerProductFilterDto) {
     const { storeId, businessId } = await this.shop(ownerId);
     const [rows, total] = await this.products.sellerList(storeId, f);
+    const checks = await this.products.lastChanges(rows.map((p) => p.id));
     const items = (await this.products.full(rows.map((p) => p.id))).map((p) => ({
       id: p.id, slug: p.slug, status: p.status, reason: p.statusReason, name: this.names(p.texts), unit: p.unit, price: p.price, discountPrice: p.discountPrice, imageUrl: this.storage.publicUrl(p.images[0]?.fileKey ?? null),
       availability: p.availability.type, stock: isLimited(p.availability.type) ? p.variants.reduce((n, v) => n + v.stock, 0) : null, lowStock: isLimited(p.availability.type) && p.variants.some((v) => v.stock < v.lowStockLevel), createdAt: p.createdAt,
+      categoryId: p.categoryId, rule: cleanAvailability(p.availability), lastTier: p.tiersEnabled ? (p.tiers.map(({ minQty, unitPrice }) => ({ minQty, unitPrice })).at(-1) ?? null) : null, variants: p.variants.map(option),
+      lastCheck: checks.filter((c) => c.productId === p.id).map(({ kind, status, reason }) => ({ kind, status, reason }))[0] ?? null,
     }));
-    return { ...paged(items, total, f), active: await this.products.countActive(storeId, NONE), limit: await this.subscriptions.productLimit(businessId) };
+    return { ...paged(items, total, f), active: await this.products.countActive(storeId, NONE), limit: await this.subscriptions.productLimit(businessId), counts: await this.products.sellerCounts(storeId) };
   }
   async one(ownerId: string, id: string) { return this.view((await this.mine(ownerId, id)).id); }
 
@@ -93,10 +96,10 @@ export class ProductsService {
     return this.view(id);
   }
 
-  async addPhoto(ownerId: string, id: string, file: Upload | undefined) {
+  async addPhoto(ownerId: string, id: string, fileKey: string) {
     await this.mine(ownerId, id);
     if ((await this.products.countImages(id)) >= MAX_UPLOADS) throw new ConflictException({ code: 'TOO_MANY_PHOTOS', message: 'Too many photos. Photos you do not use are deleted after a day.' });
-    const image = await this.products.addImage(id, await this.storage.save('public', `products/${id}`, file, 'image'));
+    const image = await this.products.addImage(id, await this.storage.save('public', `products/${id}`, { by: ownerId, key: fileKey }, 'image'));
     return { id: image.id, url: this.storage.publicUrl(image.fileKey) };
   }
 
@@ -139,8 +142,10 @@ export class ProductsService {
 
   async setStock(ownerId: string, id: string, variantId: string, dto: SetStockDto) {
     await this.mine(ownerId, id);
+    const { stock, change } = dto;
+    if ((stock == null) === (change == null)) throw new BadRequestException({ code: 'INVALID_INPUT', message: 'Send "stock" or "change", not both.' });
     const [p] = await this.products.full([id]);
-    await this.stock.set(variantId, id, dto.stock, dto.reason, ownerId, isLimited(p.availability.type) ? { ownerId, name: anyName(p.texts) } : null);
+    await this.stock.set(variantId, id, (now) => (stock != null ? stock : now + change!), dto.reason, ownerId, isLimited(p.availability.type) ? { ownerId, name: anyName(p.texts) } : null);
     return this.view(id);
   }
   async stockHistory(ownerId: string, id: string, page: PageDto) { await this.mine(ownerId, id); return this.stock.history(id, page); }
@@ -222,7 +227,7 @@ export class ProductsService {
     const url = (key: string) => this.storage.publicUrl(key);
     return {
       id: p.id, slug: p.slug, status: p.status, reason: p.statusReason, texts: p.texts, categoryId: p.categoryId, images: p.images.map((i) => ({ id: i.id, url: url(i.fileKey) })), unit: p.unit, price: p.price, discountPrice: p.discountPrice, minQty: p.minQty, maxQty: p.maxQty,
-      optionName: p.optionName, variants: p.variants.map((v) => ({ id: v.id, name: v.name, price: v.price, stock: v.stock, reserved: v.reserved, lowStockLevel: v.lowStockLevel })), tiersEnabled: p.tiersEnabled, tiers: p.tiers.map((t) => ({ minQty: t.minQty, unitPrice: t.unitPrice })),
+      optionName: p.optionName, variants: p.variants.map(option), tiersEnabled: p.tiersEnabled, tiers: p.tiers.map((t) => ({ minQty: t.minQty, unitPrice: t.unitPrice })),
       availability: cleanAvailability(p.availability), ingredients: p.ingredients, shelfLife: p.shelfLife, createdAt: p.createdAt,
       lastCheck: last && { kind: last.kind, status: last.status, reason: last.reason, sentAt: last.createdAt },
       waitingEdit: waiting?.kind === 'edit' ? { texts: waiting.newValues.texts, categoryId: waiting.categoryId, images: waiting.newValues.images.map((x) => ({ id: x, url: url(photos.find((i) => i.id === x)!.fileKey) })) } : null,
@@ -232,6 +237,7 @@ export class ProductsService {
   private missing() { return new NotFoundException({ code: 'PRODUCT_NOT_FOUND', message: 'This product does not exist.' }); }
   private unknownOption() { return new BadRequestException({ code: 'OPTION_NOT_FOUND', message: 'This option does not exist.' }); }
 }
+const option = (v: ProductVariant) => ({ id: v.id, name: v.name, price: v.price, stock: v.stock, reserved: v.reserved, lowStockLevel: v.lowStockLevel });
 const NONE = '00000000-0000-0000-0000-000000000000';
 /** PostgreSQL may save the languages in another order, so each part is compared. */
 const same = (a: Content, b: Content) =>

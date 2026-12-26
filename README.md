@@ -29,15 +29,42 @@ The Docker `api` and `worker` always use local copies of these services. To use 
 2. `npm run migrate` (also after every update, because it adds new tables)
 3. `npm run start:dev`, and in a second window `npm run start:worker`
 
+## Put it on a server
+
+[deploy/README.md](deploy/README.md) explains one Azure server for the backend and the website, with GitHub Actions.
+
+## How files are uploaded
+
+Photos and documents go from the browser straight to Azure. The API gives only a link and gets only a key, so big files never use its memory.
+
+1. `POST /api/uploads` with `{ "count": 1 }` (up to 5) gives a `key`, a `url` and `headers` for each file.
+2. The browser sends the file: `PUT url`, with those headers. The link works for 15 minutes, for one new file.
+3. Send the key in the request that needs the file:
+
+| Request | Where the key goes |
+|---|---|
+| Product photo, shop logo or cover, bank slip, seller document, delivery photo, banner | `"fileKey": "..."` |
+| Chat message, return, answer to a return, custom order request, ticket, ticket message | `"files": [{ "key": "...", "name": "plan.pdf" }]`, up to 5 |
+
+```js
+const [{ key, url, headers }] = await api.post('/uploads', { count: 1 });
+const sent = await fetch(url, { method: 'PUT', headers, body: file });
+if (!sent.ok) throw new Error('The upload did not work');
+await api.post(`/seller/products/${id}/images`, { fileKey: key });
+```
+
+Then the API reads the start of the file and its size in Azure (images up to 5 MB, PDF up to 10 MB), and Azure copies it to its own place. A key works only for the person who uploaded the file. The worker deletes uploads after a day.
+
 ## How a product goes live
 
 1. `POST /api/seller/products` saves a draft.
-2. `POST /api/seller/products/:id/images` uploads a photo. Then put its ID in `images` with `PATCH /api/seller/products/:id`.
+2. `POST /api/seller/products/:id/images` adds an uploaded photo. Then put its ID in `images` with `PATCH /api/seller/products/:id`.
 3. `POST /api/seller/products/:id/submit` sends it for a check.
 4. An administrator opens `GET /api/admin/product-checks` and approves or rejects it.
 5. Customers see it at `GET /api/products/:slug`.
 
 A later change of the name, photos, description or category is checked again. Price, stock and availability change at once.
+To change stock, send `change` (+5 or -2) or, after counting, `stock`. `change` is safer, because an order at the same moment is not lost.
 
 ## How an order works
 
@@ -56,7 +83,7 @@ An administrator must add the courier companies first: `POST /api/admin/couriers
 **The customer pays** with `POST /api/me/orders/:number/pay`:
 
 - Card or LankaQR: the answer has `form.url` and `form.fields`. The website sends them as a normal HTML form, and the customer pays on PayHere's page. The order is paid only when PayHere's own signed message arrives at `POST /api/payhere/notify`, never because the success page opened.
-- Bank: the answer has ApePola's bank account. The customer uploads the slip with `POST /api/me/orders/:number/slip`, and finance checks it in `/api/admin/slips`.
+- Bank: the answer has ApePola's bank account. `GET /api/me/orders/:number/bank-account` shows it again without changing the order. The customer sends the slip with `POST /api/me/orders/:number/slip`, and finance checks it in `/api/admin/slips`.
 
 **The seller earns** when the parcel is delivered. The money is *pending* until the return time is over and the real PayHere fee is known, then *available*. `GET /api/seller/balance` and `/api/seller/statement` show it, and `POST /api/seller/payouts` asks for it.
 
@@ -64,8 +91,9 @@ An administrator must add the courier companies first: `POST /api/admin/couriers
 
 | Address | Work |
 |---|---|
-| `/api/admin/slips` | Look at the slip, then `approve` with the bank reference, or `reject` |
-| `/api/admin/refunds` | `approve`. PayHere refunds go out at once. For a bank refund, make the transfer, then `paid` with the reference |
+| `/api/admin/slips` | The list has the customer's name, and says when the order was cancelled meanwhile. Look at the slip, then `approve` with the bank reference, or `reject` |
+| `/api/admin/refunds` | `approve`. PayHere refunds go out at once. For a bank refund, `approve` first, so the buyer cannot change the account any more, then make the transfer, then `paid` with the reference. When it did not work: `failed`, then `approve` to try again, or `use-bank` to ask the buyer for a new account |
+| `/api/admin/bank-accounts` | Check a shop's bank account: `approve` or `reject`. A shop can ask for a payout only after this |
 | `/api/admin/payouts` | `start`, make the bank transfer, then `paid` with the reference. Or `reject` |
 | `/api/admin/payments` | Search payments. Enter a fee by hand if PayHere cannot be asked |
 
@@ -104,18 +132,20 @@ With several API containers, use only the `websocket` transport, or a load balan
 
 ## After the order
 
-**Reviews.** A customer writes one review for each delivered product: `POST /api/me/reviews`. The shop can reply once. Anyone logged in can report a review, and an administrator decides in `/api/admin/reviews`: `keep`, `hide` or `show`, always with a reason.
+**Reviews.** A customer writes one review for each delivered product: `POST /api/me/reviews`. The shop can reply once. Anyone logged in can report a review, and an administrator decides in `/api/admin/reviews`: `keep`, `hide` or `show`, always with a reason. `GET /api/seller/reviews?list=to-answer` gives the reviews with words that the shop has not answered.
 
 **Returns.** The customer has 7 days, or 24 hours for fresh food:
 
-1. `POST /api/me/returns` with the reason, the text and photos.
+1. `GET /api/me/returns/options?parcelId=` says what can be returned and until when. `POST /api/me/returns` sends the reason, the text and photos.
 2. The seller answers within 2 days: `refund`, `replace` or `refuse`. A refund of only a part needs the customer's agreement.
 3. If the seller refuses or does not answer, support decides in `/api/admin/returns`.
 4. The refund then goes to finance in `/api/admin/refunds`, like every other refund.
 
+Every return says who is next in `waitingFor`, and the lists can filter by it (`seller`, `customer`, `support` or `nobody`).
+
 The seller's money waits while a return is open. If the courier broke the product and the seller has proof, ApePola pays the customer, and finance gets the money back from the courier in `/api/admin/courier-claims`.
 
-**Support.** `POST /api/me/tickets`, answered in `/api/admin/tickets`. A customer's ticket about the payment, delivery or return of a parcel also holds the seller's money for that parcel until it is `resolved`.
+**Support.** `POST /api/me/tickets`, answered in `/api/admin/tickets`. The staff list takes `list=answer`, `waiting`, `escalated` or `resolved`. A customer's ticket about the payment, delivery or return of a parcel also holds the seller's money for that parcel until it is `resolved`.
 
 ## How a custom order works
 
@@ -124,6 +154,8 @@ The seller's money waits while a return is open. If the courier broke the produc
 3. The seller sends an `offer`. `offer/preview` shows the commission first.
 4. The customer sends `accept`, then `checkout`. This makes a normal order with the agreed price, which is paid as usual.
 5. The seller sees the full address, and starts, only after the payment.
+
+Both lists take `waitingFor=seller`, `customer` or `nobody`, and their answer has `counts` for each.
 
 ## The home page, pages and reports
 
@@ -134,6 +166,9 @@ The seller's money waits while a return is open. If the courier broke the produc
 | `/api/admin/categories`, `/api/admin/towns` | Add or change categories and towns |
 | `/api/seller/report`, `/api/seller/statement.csv` | A seller's own numbers |
 | `/api/admin/reports`, `/api/admin/reports/commissions.csv` | The whole marketplace, for administrators and finance |
+| `/api/admin/orders` | Every order, read only, for all staff. Search by order number, name, phone or email |
+| `/api/admin/users` | People, their roles, suspend and let in again. The shop of a suspended owner is hidden until the owner is let in again |
+| `/api/admin/audit-logs` | Who did what. Filter by thing, day or person |
 
 ## Try PayHere on your computer
 
@@ -146,7 +181,9 @@ The seller's money waits while a return is open. If the courier broke the produc
 | Command | What it checks |
 |---|---|
 | `npm test` | The rules, and that modules stay separate. No database needed |
-| `npm run test:e2e` | The real API. It uses its own databases, `apepola_test...`, and never the real PayHere |
+| `npm run sample-data` | Adds 10 sample shops and 31 products to an empty development database, to look at the website. Refuses in production, and when there is already a shop |
+| `npm run sample-owner -- you@example.com village-craft-house` | Gives one sample shop to your own verified account, to try the seller's pages. Refuses in production, and never touches a real shop |
+| `npm run test:e2e` | The real API. Each test file gets its own fresh database, `apepola_test...`, and never the real PayHere. If only "newest first" checks fail, in other places each time, the clock of Docker is jumping: restart Docker Desktop |
 
 ## Folders
 
@@ -184,10 +221,12 @@ src/
 | returns | Returns, replacements, claims from couriers |
 | custom-orders | Requests, offers, and making them an order |
 | support | Tickets |
-| content | Banners, featured products, policy pages |
+| content | Banners, featured products |
+| policies | Terms and policy texts. Every change is a new version |
 | reports | Numbers and CSV files |
 | notifications | In-app messages, email, SMS |
 | audit-logs | Who did what. Nobody can change it |
+| uploads | Upload links, and deleting old uploads |
 | geo, taxonomy, health | Places, categories, "is it running?" |
 
 **Rule:** a module uses another module only through its `services`, `enums`, `guards` or `dtos`, never its `models` or `repository`. `npm test` fails if someone breaks this.
@@ -196,7 +235,7 @@ src/
 
 | Setting | Where to find it |
 |---|---|
-| `AZURE_STORAGE_CONNECTION_STRING` | Azure portal > your storage account > Access keys. "Allow Blob anonymous access" must be on for shop photos. The `private` container always stays closed |
+| `AZURE_STORAGE_CONNECTION_STRING` | Azure portal > your storage account > Access keys. "Allow Blob anonymous access" must be on for shop photos. The `private` and `uploads` containers always stay closed. **Uploads from the website need a CORS rule**: storage account > Resource sharing (CORS) > Blob service. Allowed origins: the address of your website, for example `http://localhost:3000`. Allowed methods: `PUT`. Allowed headers: `x-ms-blob-type,content-type`. Exposed headers: empty. Max age: `3600` |
 | `SMTP_...` | `smtp.office365.com`, port 587. `SMTP_FROM` must be the same mailbox. Check that your account still allows SMTP with a password |
 | `NOTIFY_...` | Notify.lk settings page. You need your own approved Sender ID |
 | `PAYHERE_...`, `API_URL` | PayHere portal: Integrations gives the Merchant ID and Secret, Settings > API Keys gives the App ID and Secret. For real money use `PAYHERE_MODE=live`, and ask PayHere to allow your server's address |

@@ -1,13 +1,14 @@
-import { Body, Controller, ForbiddenException, Get, HttpCode, Logger, Param, ParseUUIDPipe, Post, Query, UploadedFile, UseInterceptors } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { Body, Controller, ForbiddenException, Get, HttpCode, Logger, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { AuthUser } from '../../../common/auth-user.js';
+import { UploadDto } from '../../../common/files.js';
 import { CurrentUser, Public, RequireRoles } from '../../../common/decorators/index.js';
 import { ReasonDto } from '../../../common/dtos/page.dto.js';
 import { PayHereService } from '../../../services/payhere/payhere.service.js';
-import type { Upload } from '../../../services/storage/storage.service.js';
-import { BankReferenceDto, SlipFilterDto } from '../../payments/dtos/payments.dto.js';
+import { BankReferenceDto, RefundFilterDto, SlipFilterDto } from '../../payments/dtos/payments.dto.js';
 import { PayerDto, PayOrderDto } from '../dtos/checkout.dto.js';
 import { CheckoutService } from '../services/checkout.service.js';
+import { RefundsService } from '../../payments/services/refunds.service.js';
+import { RefundListService } from '../services/refund-list.service.js';
 import { SlipsService } from '../services/slips.service.js';
 
 const Id = () => Param('id', ParseUUIDPipe);
@@ -20,9 +21,9 @@ export class CheckoutController {
 
   /** Card and LankaQR: the website sends "form.fields" to "form.url". Bank: shows the account to pay to. */
   @Post('me/orders/:number/pay') @HttpCode(200) pay(@CurrentUser() me: AuthUser, @Param('number') number: string, @Body() dto: PayOrderDto) { return this.checkout.payOrder(me.id, number, dto); }
-  /** Form data: "file", a photo or PDF of the slip. */
-  @Post('me/orders/:number/slip') @HttpCode(200) @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 10 * 1024 * 1024, files: 1 } }))
-  slip(@CurrentUser() me: AuthUser, @Param('number') number: string, @UploadedFile() file: Upload) { return this.slips.upload(me.id, number, file); }
+  @Get('me/orders/:number/bank-account') bank(@CurrentUser() me: AuthUser, @Param('number') number: string) { return this.checkout.bankTransfer(me.id, number); }
+  /** A photo or PDF of the slip. */
+  @Post('me/orders/:number/slip') @HttpCode(200) slip(@CurrentUser() me: AuthUser, @Param('number') number: string, @Body() dto: UploadDto) { return this.slips.upload(me.id, number, dto.fileKey); }
   @Get('me/orders/:number/payments') payments(@CurrentUser() me: AuthUser, @Param('number') number: string) { return this.checkout.ofOrder(me.id, number); }
   @Post('seller/plan/pay') @HttpCode(200) plan(@CurrentUser() me: AuthUser, @Body() dto: PayerDto) { return this.checkout.payPlan(me.id, dto ?? {}); }
 
@@ -47,4 +48,15 @@ export class AdminSlipsController {
   @Get(':id/file') file(@Id() id: string) { return this.slips.file(id); }
   @Post(':id/approve') @HttpCode(200) approve(@CurrentUser() me: AuthUser, @Id() id: string, @Body() dto: BankReferenceDto) { return this.slips.approve(me.id, id, dto.bankReference); }
   @Post(':id/reject') @HttpCode(200) reject(@CurrentUser() me: AuthUser, @Id() id: string, @Body() dto: ReasonDto) { return this.slips.reject(me.id, id, dto.reason); }
+}
+@RequireRoles('finance')
+@Controller('admin/refunds')
+export class AdminRefundsController {
+  constructor(private readonly refunds: RefundsService, private readonly lists: RefundListService) {}
+  @Get() list(@Query() f: RefundFilterDto) { return this.lists.list(f); }
+  @Post(':id/approve') @HttpCode(200) approve(@CurrentUser() me: AuthUser, @Id() id: string) { return this.refunds.approve(me.id, id); }
+  @Post(':id/paid') @HttpCode(200) paid(@CurrentUser() me: AuthUser, @Id() id: string, @Body() dto: BankReferenceDto) { return this.refunds.markPaid(me.id, id, dto.bankReference); }
+  @Post(':id/failed') @HttpCode(200) failed(@CurrentUser() me: AuthUser, @Id() id: string, @Body() dto: ReasonDto) { return this.refunds.markFailed(me.id, id, dto.reason); }
+  /** Asks the buyer for a bank account: when PayHere cannot give it back, or when the bank did not accept the account. */
+  @Post(':id/use-bank') @HttpCode(200) useBank(@CurrentUser() me: AuthUser, @Id() id: string) { return this.refunds.useBank(me.id, id); }
 }

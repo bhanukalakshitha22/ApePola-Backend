@@ -1,7 +1,7 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { paged } from '../../../common/dtos/page.dto.js';
 import { TransactionService } from '../../../services/database/transaction.service.js';
-import { StorageService, type Upload } from '../../../services/storage/storage.service.js';
+import { StorageService } from '../../../services/storage/storage.service.js';
 import { AuditLogsService } from '../../audit-logs/services/audit-logs.service.js';
 import { NotificationEvent as E } from '../../notifications/enums/notification-event.enum.js';
 import { NotificationsService } from '../../notifications/services/notifications.service.js';
@@ -9,6 +9,7 @@ import { OrdersService } from '../../orders/services/orders.service.js';
 import type { SlipFilterDto } from '../../payments/dtos/payments.dto.js';
 import { PaymentStatus, PayMethod, SlipStatus } from '../../payments/enums/payments.enums.js';
 import { type BankSlip, type Payment, PaymentRecordsService } from '../../payments/services/payment-records.service.js';
+import { UsersService } from '../../users/services/users.service.js';
 import { CheckoutService } from './checkout.service.js';
 
 /** Bank transfers with a slip (PAY-01, PAY-06). */
@@ -16,14 +17,14 @@ import { CheckoutService } from './checkout.service.js';
 export class SlipsService {
   constructor(
     private readonly checkout: CheckoutService, private readonly orders: OrdersService, private readonly payments: PaymentRecordsService, private readonly storage: StorageService,
-    private readonly notifications: NotificationsService, private readonly audit: AuditLogsService, private readonly tx: TransactionService,
+    private readonly notifications: NotificationsService, private readonly audit: AuditLogsService, private readonly tx: TransactionService, private readonly users: UsersService,
   ) {}
 
   /** The stock stays held while finance checks the slip. */
-  async upload(userId: string, number: string, file: Upload | undefined) {
+  async upload(userId: string, number: string, fileKey: string) {
     if (!this.checkout.methods().bank) throw new ServiceUnavailableException({ code: 'METHOD_OFF', message: 'This payment method is not possible now.' });
     const { id } = await this.orders.one(userId, number);
-    const key = await this.storage.save('private', `slips/${id}`, file, 'document');
+    const key = await this.storage.save('private', `slips/${id}`, { by: userId, key: fileKey }, 'document');
     try {
       await this.tx.run(async () => {
         const order = await this.orders.startPaying(userId, number, PayMethod.Bank);
@@ -44,7 +45,13 @@ export class SlipsService {
     const [slips, total] = await this.payments.slips(f.status, (f.page - 1) * f.size, f.size);
     const payments = await this.payments.byIds(slips.map((s) => s.paymentId));
     const items = [];
-    for (const { fileKey: _k, ...s } of slips) { const p = payments.find((x) => x.id === s.paymentId)!; items.push({ ...s, payment: p.reference, amount: p.amount, orderNumber: await this.orders.numberOf(p.orderId!) }); }
+    for (const { fileKey: _k, ...s } of slips) {
+      const p = payments.find((x) => x.id === s.paymentId)!;
+      // The name helps to find the transfer in the bank account.
+      const customer = { name: (await this.users.find(p.userId))!.name };
+      const reviewer = s.reviewedBy && ((await this.users.find(s.reviewedBy))?.name ?? null);
+      items.push({ ...s, payment: p.reference, amount: p.amount, customer, reviewer, ...(await this.orders.briefOf(p.orderId!)) });
+    }
     return paged(items, total, f);
   }
   async file(id: string) {

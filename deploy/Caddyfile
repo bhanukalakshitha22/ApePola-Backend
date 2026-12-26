@@ -1,0 +1,29 @@
+# The website is at SITE_HOST. The backend is at API_HOST, and always at SITE_HOST/api too.
+# Both must be on the same domain, or the browser does not send the login cookie.
+(search-engines-off) {
+	header X-Robots-Tag "noindex, nofollow"
+}
+(search-engines-on) {
+}
+
+{$SITE_HOST} {
+	import search-engines-{$SEARCH_ENGINES:off}
+	encode zstd gzip
+	@api {
+		path /api/*
+		not path /api/og/*
+	}
+	handle @api {
+		reverse_proxy api:4000
+	}
+	# Also /api/og, the pictures for shared links. The website makes them.
+	handle {
+		reverse_proxy web:3000
+	}
+}
+
+{$API_HOST} {
+	import search-engines-{$SEARCH_ENGINES:off}
+	encode zstd gzip
+	reverse_proxy api:4000
+}

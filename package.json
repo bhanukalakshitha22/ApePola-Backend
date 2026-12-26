@@ -21,7 +21,9 @@
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
     "start:worker": "node --watch dist/worker.js",
     "migrate": "nest build && node dist/database/migrate.js",
-    "grant-role": "node dist/grant-role.js"
+    "grant-role": "node dist/grant-role.js",
+    "sample-data": "nest build && node dist/sample-data.js",
+    "sample-owner": "nest build && node dist/sample-owner.js"
   },
   "dependencies": {
     "@azure/storage-blob": "^12.34.0",
@@ -56,7 +58,6 @@
     "@nestjs/testing": "^12.0.1",
     "@types/cookie-parser": "^1.4.10",
     "@types/express": "^5.0.0",
-    "@types/multer": "^2.3.0",
     "@types/node": "^24.0.0",
     "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",

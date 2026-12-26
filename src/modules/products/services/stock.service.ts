@@ -19,12 +19,14 @@ export class StockService {
   async first(variantId: string, stock: number, userId: string) {
     if (stock > 0) await this.stock.add({ variantId, userId, change: stock, stockAfter: stock, reason: 'First stock' });
   }
-  /** `alert` tells whom to warn when the stock falls below the level they chose (INV-04). */
-  async set(variantId: string, productId: string, stock: number, reason: string, userId: string, alert: { ownerId: string; name: string } | null) {
+  /** `next` gets the stock of this moment, so an order that comes at the same time is not lost. `alert` tells whom to warn when the stock falls below the level they chose (INV-04). */
+  async set(variantId: string, productId: string, next: (now: number) => number, reason: string, userId: string, alert: { ownerId: string; name: string } | null) {
     await this.tx.run(async () => {
       const v = await this.stock.lockedVariant(variantId, productId);
       if (!v) throw new NotFoundException({ code: 'OPTION_NOT_FOUND', message: 'This option does not exist.' });
+      const stock = next(v.stock);
       if (v.stock === stock) return;
+      if (stock < 0 || stock > 1_000_000) throw new ConflictException({ code: 'STOCK_IMPOSSIBLE', message: stock < 0 ? `You have only ${v.stock}, so you cannot take away more.` : 'This is too much stock.', stock: v.stock });
       if (stock < v.reserved) throw new ConflictException({ code: 'STOCK_RESERVED', message: `Customers are paying for ${v.reserved} now, so the stock cannot be lower than that.`, reserved: v.reserved });
       await this.stock.setStock(v.id, stock);
       await this.stock.add({ variantId: v.id, userId, change: stock - v.stock, stockAfter: stock, reason });

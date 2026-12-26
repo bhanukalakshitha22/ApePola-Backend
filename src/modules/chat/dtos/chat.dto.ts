@@ -1,6 +1,7 @@
 import { Transform, Type } from 'class-transformer';
 import { IsBoolean, IsEnum, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
 import { PageDto, ReasonDto } from '../../../common/dtos/page.dto.js';
+import { Files, SentFileDto } from '../../../common/files.js';
 import { Trim } from '../../../common/validators/index.js';
 import { ConversationStatus, ReportStatus } from '../enums/chat.enums.js';
 
@@ -15,6 +16,7 @@ export class StartChatDto {
 export class SendMessageDto {
   @IsOptional() @Trim() @IsString() @MaxLength(4000) text?: string;
   @IsOptional() @IsUUID() productId?: string;
+  @Files() files?: SentFileDto[];
 }
 export class ConversationFilterDto extends PageDto {
   @IsOptional() @IsEnum(ConversationStatus) status?: ConversationStatus;

@@ -9,6 +9,7 @@ import { CartModule } from './modules/cart/cart.module.js';
 import { ChatModule } from './modules/chat/chat.module.js';
 import { CheckoutModule } from './modules/checkout/checkout.module.js';
 import { ContentModule } from './modules/content/content.module.js';
+import { PoliciesModule } from './modules/policies/policies.module.js';
 import { CustomOrdersModule } from './modules/custom-orders/custom-orders.module.js';
 import { ReportsModule } from './modules/reports/reports.module.js';
 import { ReturnsModule } from './modules/returns/returns.module.js';
@@ -30,13 +31,14 @@ import { SettlementsModule } from './modules/settlements/settlements.module.js';
 import { StoresModule } from './modules/stores/stores.module.js';
 import { SubscriptionModule } from './modules/subscription/subscription.module.js';
 import { TaxonomyModule } from './modules/taxonomy/taxonomy.module.js';
+import { UploadsModule } from './modules/uploads/uploads.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 import { WholesaleOrdersModule } from './modules/wholesale-orders/wholesale-orders.module.js';
 import { ServicesModule } from './services/services.module.js';
 
 /** The API: all modules in one application (a modular monolith). */
 @Module({
-  imports: [ServicesModule, HealthModule, AuditLogsModule, GeoModule, TaxonomyModule, RolesModule, UsersModule, NotificationsModule, AuthModule, SubscriptionModule, StoresModule, SellersModule, ProductsModule, DeliveryModule, PromotionsModule, CartModule, PaymentsModule, SettlementsModule, OrdersModule, CheckoutModule, B2bModule, ChatModule, BuyingRequirementsModule, WholesaleOrdersModule, ContentModule, CustomOrdersModule, ReportsModule, ReturnsModule, ReviewsModule, SupportModule, QuotationsModule],
+  imports: [ServicesModule, HealthModule, UploadsModule, AuditLogsModule, GeoModule, TaxonomyModule, RolesModule, UsersModule, NotificationsModule, AuthModule, SubscriptionModule, StoresModule, SellersModule, ProductsModule, DeliveryModule, PromotionsModule, CartModule, PaymentsModule, SettlementsModule, OrdersModule, CheckoutModule, B2bModule, ChatModule, BuyingRequirementsModule, WholesaleOrdersModule, ContentModule, PoliciesModule, CustomOrdersModule, ReportsModule, ReturnsModule, ReviewsModule, SupportModule, QuotationsModule],
   // The order matters: first who you are, then what you may do.
   providers: [{ provide: APP_GUARD, useClass: JwtAuthGuard }, { provide: APP_GUARD, useClass: RolesGuard }],
 })

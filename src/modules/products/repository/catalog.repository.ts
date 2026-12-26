@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { TransactionService } from '../../../services/database/transaction.service.js';
 import type { CatalogFilterDto } from '../dtos/catalog.dto.js';
-import { type CatalogRow, catalogSearch, FOUND, ROWS, TOTAL } from '../pipelines/catalog-search.pipeline.js';
+import { AREAS, type AreaRow, type CatalogRow, catalogSearch, FOUND, ROWS, TOTAL } from '../pipelines/catalog-search.pipeline.js';
 
 @Injectable()
 export class CatalogRepository {
@@ -16,6 +16,7 @@ export class CatalogRepository {
     const ids = found.map((x) => x.id);
     return [await this.rows('AND p.id = ANY ($1) ORDER BY array_position($1::uuid[], p.id)', [ids]), found[0].total];
   }
+  areas(): Promise<AreaRow[]> { return this.tx.manager.query(AREAS); }
   async bySlug(slug: string) { return (await this.rows('AND p.slug = $1', [slug])).at(0); }
   /** The same subcategory first, then the same main category (SRC-05). */
   related(r: CatalogRow, take: number) {

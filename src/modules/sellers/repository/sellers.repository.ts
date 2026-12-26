@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
+import { In } from 'typeorm';
 import { BaseRepository } from '../../../services/database/base.repository.js';
 import { TransactionService } from '../../../services/database/transaction.service.js';
 import type { SellerFilterDto } from '../dtos/sellers.dto.js';
 import type { DocumentType } from '../enums/sellers.enums.js';
 import { BankAccount, Business, BusinessCategory, BusinessDocument } from '../models/sellers.models.js';
-import { sellerList } from '../pipelines/seller-list.pipeline.js';
+import { sellerCounts, sellerList } from '../pipelines/seller-list.pipeline.js';
 
 @Injectable()
 export class SellersRepository extends BaseRepository<Business> {
@@ -19,6 +20,7 @@ export class SellersRepository extends BaseRepository<Business> {
   save(b: Partial<Business>) { return this.repo.save(b); }
   update(id: string, change: Partial<Business>) { return this.repo.update({ id }, change); }
   list(f: SellerFilterDto) { return sellerList(this.repo, f); }
+  counts() { return sellerCounts(this.repo); }
 
   async categories(businessId: string) { return (await this.tx.manager.findBy(BusinessCategory, { businessId })).map((c) => c.categoryId); }
   async setCategories(businessId: string, ids: string[]) {
@@ -27,6 +29,7 @@ export class SellersRepository extends BaseRepository<Business> {
   }
 
   documents(businessId: string) { return this.docs.find({ where: { businessId }, order: { type: 'ASC' } }); }
+  documentsOf(businessIds: string[]) { return this.docs.findBy({ businessId: In(businessIds) }); }
   document(id: string) { return this.docs.findOneBy({ id }); }
   documentOf(businessId: string, type: DocumentType) { return this.docs.findOneBy({ businessId, type }); }
   saveDocument(d: Partial<BusinessDocument>) { return this.docs.save(d); }

@@ -10,6 +10,7 @@ import { UsersRepository } from '../repository/users.repository.js';
 
 @Injectable()
 export class UsersService {
+  private readonly followers: ((userId: string) => Promise<void>)[] = [];
   constructor(private readonly users: UsersRepository, private readonly roles: RolesService, private readonly audit: AuditLogsService, private readonly tx: TransactionService) {}
 
   find(id: string) { return this.users.byId(id); }
@@ -37,7 +38,14 @@ export class UsersService {
     return this.profile(id);
   }
 
-  async search(f: UserFilterDto) { const [items, total] = await this.users.search(f); return paged(items, total, f); }
+  async search(f: UserFilterDto) {
+    const [items, total] = await this.users.search(f);
+    const roles = await this.roles.ofMany(items.map((u) => u.id));
+    return paged(items.map((u) => ({ ...u, roles: roles.filter((r) => r.userId === u.id).map((r) => r.role) })), total, f);
+  }
+
+  /** For modules that must follow a suspension. It runs in the same transaction, so both happen or neither. This module may not know the others. */
+  onSuspension(follow: (userId: string) => Promise<void>) { this.followers.push(follow); }
 
   /** A suspended user is logged out at once, because every request checks this (AUTH-07). */
   setSuspended(by: string, id: string, suspend: boolean, reason: string) {
@@ -45,6 +53,7 @@ export class UsersService {
     return this.tx.run(async () => {
       if (!(await this.users.byId(id))) throw new NotFoundException({ code: 'USER_NOT_FOUND', message: 'This user does not exist.' });
       await this.users.update(id, { suspendedAt: suspend ? new Date() : null });
+      for (const follow of this.followers) await follow(id);
       await this.audit.record(by, suspend ? 'user.suspend' : 'user.reactivate', 'user', id, reason);
       return this.users.byId(id);
     });

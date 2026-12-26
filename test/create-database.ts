@@ -2,7 +2,7 @@ import { Client } from 'pg';
 
 export const WORKERS = 3;
 
-/** Makes an empty "apepola_test" database for every run, and a copy for each worker. Your normal "apepola" database is never touched. */
+/** Makes an empty "apepola_test" database for every run. Each test file gets a copy of it (own-database.ts). Your normal "apepola" database is never touched. */
 export default async function () {
   const url = 'postgres://apepola:apepola@localhost:5433';
   const c = new Client(`${url}/postgres`);
@@ -13,9 +13,5 @@ export default async function () {
   const { migrate } = await import('../src/database/migrate.js');
   await migrate(`${url}/apepola_test`);
   await migrate(`${url}/apepola_test`); // a second run must change nothing
-  for (let i = 1; i <= WORKERS; i++) {
-    await c.query(`DROP DATABASE IF EXISTS apepola_test_${i} WITH (FORCE)`);
-    await c.query(`CREATE DATABASE apepola_test_${i} TEMPLATE apepola_test`);
-  }
   await c.end();
 }

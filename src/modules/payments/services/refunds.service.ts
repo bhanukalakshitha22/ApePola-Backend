@@ -39,7 +39,9 @@ export class RefundsService {
 
   // ---- the buyer ----
   async mine(userId: string) {
-    return (await this.refunds.ofUser(userId)).map((r) => ({ id: r.id, number: r.number, suborderId: r.suborderId, amount: r.amount, method: r.method, status: r.status === S.Failed ? S.Processing : r.status, last4: r.bankAccount?.accountNumber.slice(-4) ?? null, createdAt: r.createdAt, paidAt: r.paidAt }));
+    const refunds = await this.refunds.ofUser(userId);
+    const orders = new Map((await this.payments.byIds(refunds.map((r) => r.paymentId))).map((p) => [p.id, p.orderId]));
+    return refunds.map((r) => ({ id: r.id, number: r.number, orderId: orders.get(r.paymentId) ?? null, suborderId: r.suborderId, amount: r.amount, method: r.method, status: r.status === S.Failed ? S.Processing : r.status, last4: r.bankAccount?.accountNumber.slice(-4) ?? null, createdAt: r.createdAt, paidAt: r.paidAt }));
   }
   setAccount(userId: string, id: string, d: BankDetailsDto) {
     return this.tx.run(async () => {
@@ -55,7 +57,8 @@ export class RefundsService {
   async list(f: RefundFilterDto) {
     const [rows, total] = await this.refunds.list(f);
     const payments = await this.payments.byIds(rows.map((r) => r.paymentId));
-    return paged(rows.map((r) => { const p = payments.find((x) => x.id === r.paymentId)!; return { ...r, payment: { reference: p.reference, orderId: p.orderId, amount: p.amount, status: p.status, gatewayRef: p.gatewayRef } }; }), total, f);
+    const page = paged(rows.map((r) => { const p = payments.find((x) => x.id === r.paymentId)!; return { ...r, payment: { reference: p.reference, orderId: p.orderId, amount: p.amount, status: p.status, method: p.method, gatewayRef: p.gatewayRef } }; }), total, f);
+    return { ...page, counts: await this.refunds.counts() };
   }
   /** Card and LankaQR: PayHere gives the money back. Bank: finance makes the transfer, and then sends the reference. */
   async approve(by: string, id: string) {
@@ -81,11 +84,11 @@ export class RefundsService {
     await this.step(by, id, 'failed', [S.Processing], () => this.refunds.update(id, { status: S.Failed, problem: reason }), reason);
     return this.refunds.byId(id);
   }
-  /** When PayHere cannot give it back. The buyer gives a bank account. */
+  /** When PayHere cannot give it back, or the bank did not accept the account. The buyer gives a new bank account. */
   async useBank(by: string, id: string) {
     await this.step(by, id, 'use_bank', [S.Requested, S.Failed], async (r) => {
-      if (r.method === 'bank') throw this.wrong(r);
-      await this.refunds.update(id, { method: 'bank', status: S.AccountNeeded, problem: null });
+      if (r.method === 'bank' && r.status !== S.Failed) throw this.wrong(r);
+      await this.refunds.update(id, { method: 'bank', status: S.AccountNeeded, bankAccount: null, problem: null });
       await this.notifications.notify(r.userId, E.RefundNeedsAccount, { number: r.number, amount: r.amount });
     });
     return this.refunds.byId(id);

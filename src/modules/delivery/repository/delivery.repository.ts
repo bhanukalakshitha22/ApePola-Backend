@@ -16,6 +16,10 @@ export class DeliveryRepository extends BaseRepository<Courier> {
   settings(storeIds: string[]) { return this.m.findBy(StoreDeliverySettings, { storeId: In(storeIds) }); }
   areas(storeIds: string[]) { return this.m.find(StoreDeliveryArea, { where: { storeId: In(storeIds) }, order: { districtId: 'ASC' } }); }
   storeCouriers(storeIds: string[]) { return this.m.findBy(StoreCourier, { storeId: In(storeIds) }); }
+  async shopsOfCouriers() {
+    const rows: { id: string; n: string }[] = await this.m.createQueryBuilder(StoreCourier, 'c').innerJoin(StoreDeliverySettings, 's', 's.storeId = c.storeId AND s.courierEnabled').select('c.courierId', 'id').addSelect('count(*)', 'n').groupBy('c.courierId').getRawMany();
+    return new Map(rows.map((r) => [r.id, Number(r.n)]));
+  }
   async save(s: StoreDeliverySettings, areas: StoreDeliveryArea[], courierIds: string[]) {
     await this.m.upsert(StoreDeliverySettings, s, ['storeId']);
     await this.m.delete(StoreDeliveryArea, { storeId: s.storeId });

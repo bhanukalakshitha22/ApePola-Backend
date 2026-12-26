@@ -1,5 +1,5 @@
 import { ReturnSupportService } from '../src/modules/returns/services/return-support.service.js';
-import { PNG, start, type World } from './helpers.js';
+import { start, type World, putFile, withFile } from './helpers.js';
 import { paidKit } from './paid.js';
 import { shopKit, type User } from './shop.js';
 
@@ -33,12 +33,11 @@ describe('Reviews, returns, support and reports (REV, RET, SUP, REP)', () => {
     return (await nimal.call('get', `/me/orders/${o.number}`)).body;
   }
   const item = (o: any, p: any) => { for (const x of o.parcels) for (const i of x.items) if (i.productId === p.id) return { parcelId: x.id, itemId: i.id }; throw new Error('no item'); };
-  /** A return with a photo, as form data. */
+  /** A return, usually with a photo. */
   function ask(o: any, p: any, x: any = {}, photo = true, u = nimal) {
     const f: any = { ...item(o, p), quantity: 1, reason: 'damaged', description: 'It is broken', ...x };
-    let r = u.call('post', '/me/returns');
-    for (const [a, b] of Object.entries(f)) r = r.field(a, String(b));
-    return photo ? r.attach('files', PNG, 'broken.png') : r;
+    const send = (files?: object[]) => u.call('post', '/me/returns').send({ ...f, files });
+    return photo ? withFile(u, (key) => send([{ key, name: 'broken.png' }])) : send();
   }
   const asked = async (...a: Parameters<typeof ask>) => (await ask(...a).expect(201)).body;
   const answer = (id: string, body: object, u = craft) => u.call('post', `/seller/returns/${id}/answer`).send(body);
@@ -82,11 +81,15 @@ describe('Reviews, returns, support and reports (REV, RET, SUP, REP)', () => {
       expect((await read('?sort=highest')).items.map((r: any) => r.rating)).toEqual([5, 1]);
       expect((await read('?sort=lowest')).items.map((r: any) => r.rating)).toEqual([1, 5]);
       expect((await w.http().get(`/api/stores/${craftSlug}/reviews`).expect(200)).body.total).toBe(3);
+      // A shop sees which reviews with words wait for its answer.
+      const mine = async () => (await craft.call('get', '/seller/reviews?list=to-answer').expect(200)).body;
+      expect([(await mine()).items.map((r: any) => r.rating), (await mine()).counts]).toEqual([[1, 5], { 'to-answer': 2, all: 3 }]);
       const id = await reviewId(1);
       await farm.call('post', `/seller/reviews/${id}/reply`).send({ text: 'x' }).expect(404);
       await craft.call('post', `/seller/reviews/${id}/reply`).send({ text: 'Sorry' }).expect(204);
       expect(await code(craft.call('post', `/seller/reviews/${id}/reply`).send({ text: 'Again' }), 409)).toBe('ALREADY_REPLIED');
       expect((await craft.call('get', '/seller/reviews').expect(200)).body.items[0]).toMatchObject({ rating: 1, reply: 'Sorry', product: { name: { en: 'Reed Basket' } } });
+      expect([(await mine()).total, (await nimal.call('get', '/me/reviews')).body.items[0].shop]).toEqual([1, 'Craft House']);
     });
     it('lets an administrator keep, hide and show a review, with a record (REV-05 to REV-07)', async () => {
       const id = await reviewId(1);
@@ -97,6 +100,8 @@ describe('Reviews, returns, support and reports (REV, RET, SUP, REP)', () => {
       const list = async (q: string) => (await admin.call('get', `/admin/reviews?${q}`).expect(200)).body.items;
       const [r] = await list('state=reported');
       expect([r.id, r.reports.length, r.about, r.shop, r.writer]).toEqual([id, 1, 'Reed Basket', 'Craft House', 'Nimal Silva']);
+      expect([r.reports[0].by, r.slug, r.number]).toEqual([expect.any(String), basket.slug, expect.stringMatching(/^ORD-/)]);
+      expect((await list(`q=${r.number}`)).map((x: any) => x.id)).toEqual([id]);
       expect((await list('stars=5')).every((x: any) => x.rating === 5)).toBe(true);
       expect(await list('q=no%25such')).toEqual([]);
       for (const u of [support, craft]) await act('hide', u).expect(403);
@@ -106,11 +111,13 @@ describe('Reviews, returns, support and reports (REV, RET, SUP, REP)', () => {
       await act('hide').expect(409);
       expect(await shown()).toEqual([5, 1, 3.5, 2]);
       expect((await nimal.call('get', '/me/reviews')).body.items.find((x: any) => x.id === id)).toMatchObject({ removed: true, removedReason: 'Bad words' });
-      expect((await k.events(nimal))[0]).toMatchObject({ event: 'review.hidden', body: 'Reed Basket\nReason: Bad words' });
+      expect((await k.events(nimal)).find((e) => e.event === 'review.hidden')).toMatchObject({ body: 'Reed Basket\nReason: Bad words' });
       expect(await code(write({ parcelId: (await w.db.query('SELECT suborder_id AS s FROM product_reviews WHERE id = $1', [id]))[0].s }), 409)).toBe('ALREADY_REVIEWED');
       await craft.call('post', `/seller/reviews/${id}/reply`).send({ text: 'x' }).expect(404);
       await act('show').expect(204);
       expect(await shown()).toEqual([3, 2, 2.7, 3]);
+      expect((await list('stars=1'))[0].decisions.map((d: any) => [d.what, d.reason])).toEqual([['keep', 'Bad words'], ['hide', 'Bad words'], ['show', 'Bad words']]);
+      expect((await admin.call('get', '/admin/reviews')).body.counts).toEqual({ reported: 0, hidden: 0, all: 3 });
       expect((await w.db.query(`SELECT action FROM audit_log WHERE entity_id = $1 ORDER BY created_at`, [id])).map((x: any) => x.action)).toEqual(['review.keep', 'review.hide', 'review.show']);
     });
     it('orders products and shops by the fair score, and filters by stars (REV-09, SRC-02, SRC-03)', async () => {
@@ -136,7 +143,7 @@ describe('Reviews, returns, support and reports (REV, RET, SUP, REP)', () => {
       expect(two.map((r) => r.status).sort()).toEqual([201, 409]);
       const r = two.find((x) => x.status === 201)!.body;
       expect(r).toMatchObject({ status: 'requested', waitingFor: 'seller', quantity: 1, files: [{ from: 'customer' }] });
-      expect((await k.events(craft))[0].title).toBe(`Return request ${r.number}`);
+      expect((await k.events(craft)).some((e) => e.title === `Return request ${r.number}`)).toBe(true);
       await answer(r.id, { decision: 'refund' }, farm).expect(404);
       expect(await code(answer(r.id, { decision: 'refund', amount: 900.01 }), 422)).toBe('REFUND_TOO_HIGH');
       // Half of the money, so the customer must agree.
@@ -195,13 +202,13 @@ describe('Reviews, returns, support and reports (REV, RET, SUP, REP)', () => {
       await answer(m.id, { decision: 'refuse', text: 'It was inside' }).expect(200);
       expect((await decide(m.id, { decision: 'refuse', text: 'The weight was right' }).expect(200)).body).toMatchObject({ status: 'closed', outcome: 'refused' });
       expect(await code(ask(o, mat, { reason: 'missing' }, false), 422)).toBe('QUANTITY');
-      expect((await k.events(nimal))[0].body).toContain('The weight was right');
+      expect((await k.events(nimal)).some((e) => e.body.includes('The weight was right'))).toBe(true);
     });
     it('lets ApePola pay when the seller proves that the courier did it (RET-08)', async () => {
       const o = await bought([[basket, 1]], { delivery: [{ storeId: (await craft.call('get', '/seller/store')).body.id, key: `courier:${courier}` }] });
       const id = o.parcels[0].id;
       const r = await asked(o, basket);
-      const proof = (await craft.call('post', `/seller/returns/${r.id}/answer`).field('decision', 'refuse').field('text', 'The courier broke it').field('fault', 'courier').attach('files', PNG, 'proof.png').expect(200)).body;
+      const proof = (await craft.call('post', `/seller/returns/${r.id}/answer`).send({ decision: 'refuse', text: 'The courier broke it', fault: 'courier', files: [{ key: await putFile(craft) }] }).expect(200)).body;
       const f = proof.files.find((x: any) => x.from === 'seller');
       expect((await nimal.call('get', `/me/returns/${r.id}/files/${f.id}`).expect(200)).body.url).toContain('sig=');
       await saman.call('get', `/me/returns/${r.id}/files/${f.id}`).expect(404);
@@ -216,6 +223,45 @@ describe('Reviews, returns, support and reports (REV, RET, SUP, REP)', () => {
       await finance.call('post', `/admin/courier-claims/${c.id}/received`).send({ amount: 2000, reference: 'B1' }).expect(422);
       await finance.call('post', `/admin/courier-claims/${c.id}/received`).send({ amount: 1000, reference: 'B1' }).expect(204);
       await finance.call('post', `/admin/courier-claims/${c.id}/give-up`).send({ reason: 'x' }).expect(409);
+    });
+    it('tells the website what can be returned, how much, where to, and who is next', async () => {
+      const o = await bought([[basket, 3], [greens, 1]]);
+      const [a, b] = [item(o, basket), item(o, greens)];
+      const options = async (id = a.parcelId, u = nimal) => (await u.call('get', `/me/returns/options?parcelId=${id}`).expect(200)).body.items[0];
+      expect(await options()).toMatchObject({ id: a.itemId, isFresh: false, left: 3, inTime: true, openReturnId: null });
+      await k.ago(b.parcelId, 25);
+      expect(await options(b.parcelId)).toMatchObject({ isFresh: true, inTime: false });
+      for (const u of [saman, craft]) await u.call('get', `/me/returns/options?parcelId=${a.parcelId}`).expect(404);
+      const counts = async (u: User, path: string) => (await u.call('get', path).expect(200)).body.counts;
+      const before = await counts(craft, '/seller/returns');
+      const r = await asked(o, basket, { quantity: 2 });
+      expect(r).toMatchObject({ most: { products: '2000.00', delivery: '200.00' }, sendBackTo: null });
+      expect(await options()).toMatchObject({ left: 1, openReturnId: r.id });
+      expect(await counts(craft, '/seller/returns')).toEqual({ ...before, seller: before.seller + 1 });
+      const inList = async (u: User, path: string) => (await u.call('get', path).expect(200)).body.items.some((x: any) => x.id === r.id);
+      // The list and the return itself agree at every step.
+      const next = async (who: string) => {
+        expect((await nimal.call('get', `/me/returns/${r.id}`)).body.waitingFor).toBe(who === 'nobody' ? null : who);
+        for (const x of ['seller', 'customer', 'support', 'nobody']) expect(await inList(craft, `/seller/returns?size=50&waitingFor=${x}`)).toBe(x === who);
+      };
+      await next('seller');
+      await answer(r.id, { decision: 'refund', amount: 100, sendBack: true }).expect(200);
+      await next('customer');
+      await mine(r.id, 'agree', { agree: false }).expect(200);
+      await next('support');
+      expect(await inList(support, '/admin/returns?waitingFor=support&size=50')).toBe(true);
+      expect((await support.call('get', `/admin/returns/${r.id}`)).body.people).toMatchObject({ customer: { name: 'Nimal Silva' } });
+      expect(r.people).toBeUndefined();
+      expect((await decide(r.id, { decision: 'refund', sendBack: true, text: 'Give it back first' }).expect(200)).body.sendBackTo).toMatchObject({ address: expect.any(String) });
+      await next('customer');
+      expect((await k.events(nimal)).some((e) => e.body.includes('Give it back first'))).toBe(true);
+      await craft.call('post', `/seller/returns/${r.id}/received`).send({ canBeSold: false }).expect(200);
+      await next('nobody');
+      // The delivery money was not given back yet, but the products were.
+      const last = await asked(o, basket);
+      expect(last.most).toEqual({ products: '1000.00', delivery: '200.00' });
+      await mine(last.id, 'withdraw').expect(200);
+      expect(await options()).toMatchObject({ left: 1, openReturnId: null });
     });
     it('needs a courier and a proof before ApePola pays', async () => {
       const o = await bought([[basket, 1]]);
@@ -291,8 +337,28 @@ describe('Reviews, returns, support and reports (REV, RET, SUP, REP)', () => {
       // 1500 + 200 delivery - 8%
       expect(Number((await k.balance(farm))[1]) - Number(start[1])).toBe(1580);
     });
+    it('shows support who waits for an answer', async () => {
+      const list = async (q: string, u = support) => (await u.call('get', `/admin/tickets?size=100&${q}`).expect(200)).body;
+      const t = (await saman.call('post', '/me/tickets').send({ type: 'other', subject: 'Opening hours', text: 'When do you answer?' }).expect(201)).body;
+      expect(t.lastFrom).toBe('me');
+      const where = async () => { const out = []; for (const l of ['answer', 'waiting', 'escalated', 'resolved']) { const r = await list(`list=${l}`); expect(r.counts[l]).toBe(r.total); if (r.items.some((x: any) => x.id === t.id)) out.push(l); } return out; };
+      expect(await where()).toEqual(['answer']);
+      const officers = (await support.call('get', '/admin/tickets/officers').expect(200)).body;
+      expect(officers).toContainEqual({ id: support.id, name: 'Sunil Helper' });
+      expect(officers.some((x: any) => x.id === saman.id)).toBe(false);
+      await saman.call('get', '/admin/tickets/officers').expect(403);
+      expect((await support.call('post', `/admin/tickets/${t.id}/messages`).send({ text: 'Every day' }).expect(200)).body.messages[1].officer).toBe('Sunil Helper');
+      expect(await where()).toEqual(['waiting']);
+      const mine = (await saman.call('get', `/me/tickets/${t.id}`).expect(200)).body;
+      expect([mine.lastFrom, mine.messages[1].officer]).toEqual(['support', undefined]);
+      await saman.call('post', `/me/tickets/${t.id}/messages`).send({ text: 'Also on Poya days?' }).expect(200);
+      await support.call('patch', `/admin/tickets/${t.id}`).send({ status: 'escalated' }).expect(200);
+      expect(await where()).toEqual(['answer', 'escalated']);
+      await support.call('patch', `/admin/tickets/${t.id}`).send({ status: 'resolved' }).expect(200);
+      expect(await where()).toEqual(['resolved']);
+    });
     it('keeps the messages, files, priority and officer, and opens again after a new message (SUP-01, SUP-02)', async () => {
-      const t = (await nimal.call('post', '/me/tickets').field('type', 'account').field('subject', 'My email').field('text', 'Please help').attach('files', PNG, 'screen.png').expect(201)).body;
+      const t = (await nimal.call('post', '/me/tickets').send({ type: 'account', subject: 'My email', text: 'Please help', files: [{ key: await putFile(nimal), name: 'screen.png' }] }).expect(201)).body;
       const file = t.messages[0].files[0];
       expect(file.name).toBe('screen.png');
       expect((await nimal.call('get', `/me/tickets/${t.id}/files/${file.id}`).expect(200)).body.url).toContain('sig=');
@@ -302,9 +368,9 @@ describe('Reviews, returns, support and reports (REV, RET, SUP, REP)', () => {
       await support.call('patch', `/admin/tickets/${t.id}`).send({ assignedTo: saman.id }).expect(400);
       const a = (await support.call('post', `/admin/tickets/${t.id}/messages`).send({ text: 'Done' }).expect(200)).body;
       expect(a).toMatchObject({ status: 'in_progress', assignedTo: { name: 'Sunil Helper' }, from: { name: 'Nimal Silva', as: 'customer' }, messages: [{ from: 'user' }, { from: 'support' }] });
-      expect((await k.events(nimal))[0].event).toBe('ticket.reply');
+      expect((await k.events(nimal)).map((e) => e.event)).toContain('ticket.reply');
       expect((await support.call('patch', `/admin/tickets/${t.id}`).send({ priority: 'high', status: 'escalated' }).expect(200)).body).toMatchObject({ priority: 'high', status: 'escalated' });
-      expect((await k.events(admin))[0].event).toBe('staff.new_ticket');
+      expect((await k.events(admin)).map((e) => e.event)).toContain('staff.new_ticket');
       await support.call('patch', `/admin/tickets/${t.id}`).send({ status: 'resolved' }).expect(200);
       expect((await support.call('get', '/admin/tickets?status=resolved&assigned=me').expect(200)).body.items.map((x: any) => x.id)).toContain(t.id);
       expect((await nimal.call('post', `/me/tickets/${t.id}/messages`).send({ text: 'Still not working' }).expect(200)).body).toMatchObject({ status: 'open', resolvedAt: null });
@@ -334,6 +400,8 @@ describe('Reviews, returns, support and reports (REV, RET, SUP, REP)', () => {
       const sum = (rows: any[]) => rows.reduce((n, x) => n + Number(x.sales), 0);
       expect(sum(r.byDistrict)).toBeCloseTo(Number(r.totals.sales), 2);
       expect(sum(r.byCategory)).toBeCloseTo(Number(r.totals.sales), 2);
+      expect(sum(r.days)).toBeCloseTo(Number(r.totals.sales), 2);
+      expect(r.days.reduce((n: number, d: any) => n + Number(d.commission), 0)).toBeCloseTo(Number(r.totals.commission), 2);
       expect(r.totals).toMatchObject({ cancelled: 1, sellers: 2, customers: 2 });
       expect(r.cancellationRate).toBeGreaterThan(0); expect(r.refundRate).toBeGreaterThan(0);
       for (const u of [support, craft, nimal]) for (const p of ['/admin/reports', '/admin/reports/commissions.csv']) await u.call('get', p).expect(403);

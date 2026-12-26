@@ -1,4 +1,4 @@
-import { PNG, type World } from './helpers.js';
+import { type World, putFile } from './helpers.js';
 
 export type User = Awaited<ReturnType<World['user']>>;
 
@@ -12,7 +12,7 @@ export async function shopKit(w: World) {
     const u = await w.user(name);
     await u.call('put', '/seller/application').send({ kind: 'individual', businessName: name, ownerName: 'Kumari Perera', nicNumber: '856543210V', districtId,
       shop: { name, categoryIds: [cat.handicrafts], pickup: { name: 'Home', address: 'Kuruwita', districtId }, bankAccount: { bank: 'BOC', branch: 'R', accountName: 'Kumari', accountNumber: '12345678' } } }).expect(200);
-    for (const t of ['nic', 'bank_proof']) await u.call('post', '/seller/application/documents').field('type', t).attach('file', PNG, 'a.png').expect(200);
+    for (const t of ['nic', 'bank_proof']) await u.call('post', '/seller/application/documents').send({ type: t, fileKey: await putFile(u) }).expect(200);
     const { id } = (await u.call('post', '/seller/application/submit').send({ acceptTerms: true }).expect(200)).body;
     const b = (await admin.call('post', `/admin/sellers/${id}/start-review`).expect(200)).body;
     await admin.call('post', `/admin/documents/${b.documentIds.nic}/approve`).expect(200);
@@ -20,7 +20,7 @@ export async function shopKit(w: World) {
     return { seller: u, slug: done.shop.slug as string, nic: b.documentIds.nic as string, businessId: id as string };
   }
   const basket = (x = {}) => ({ texts: { en: { name: 'Reed Basket', description: 'Woven by hand' }, si: { name: 'පන් කූඩය', description: '' } }, categoryId: cat.baskets, unit: 'piece', price: 1500, variants: [{ stock: 20, lowStockLevel: 5 }], ...x });
-  const photo = async (u: User, id: string) => (await u.call('post', `/seller/products/${id}/images`).attach('file', PNG, 'a.png').expect(201)).body as { id: string; url: string };
+  const photo = async (u: User, id: string) => (await u.call('post', `/seller/products/${id}/images`).send({ fileKey: await putFile(u) }).expect(201)).body as { id: string; url: string };
   async function draft(x: object, u: User) {
     const p = (await u.call('post', '/seller/products').send(basket(x)).expect(201)).body;
     await u.call('patch', `/seller/products/${p.id}`).send({ images: [(await photo(u, p.id)).id] }).expect(200);

@@ -2,8 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { In } from 'typeorm';
 import { BaseRepository } from '../../../services/database/base.repository.js';
 import { TransactionService } from '../../../services/database/transaction.service.js';
-import type { OrderFilterDto } from '../dtos/orders.dto.js';
+import type { OrderFilterDto, StaffOrderFilterDto } from '../dtos/orders.dto.js';
 import { Delivery, Order, OrderGift, OrderItem, Suborder, SuborderEvent } from '../models/orders.models.js';
+import { staffOrders } from '../pipelines/staff-orders.pipeline.js';
 
 export type Parcel = Suborder & { items: OrderItem[]; delivery: Delivery; events: SuborderEvent[] };
 export type FullOrder = Order & { gift: OrderGift | null; parcels: Parcel[] };
@@ -53,12 +54,7 @@ export class OrdersRepository extends BaseRepository<Order> {
     const rows = await this.query<{ status: string; n: number }>('SELECT status, count(*)::int AS n FROM suborders WHERE store_id = $1 AND placed_at IS NOT NULL GROUP BY status', [storeId]);
     return Object.fromEntries(rows.map((r) => [r.status, r.n]));
   }
-  all(f: OrderFilterDto) {
-    const q = this.repo.createQueryBuilder('o');
-    if (f.status) q.andWhere('EXISTS (SELECT 1 FROM suborders s WHERE s.order_id = o.id AND s.status = :status)', { status: f.status });
-    if (f.q) q.andWhere('o.number LIKE :q', { q: `${f.q.replace(/-[A-Z]+$/, '')}%` });
-    return q.orderBy('o.createdAt', 'DESC').addOrderBy('o.id').skip((f.page - 1) * f.size).take(f.size).getManyAndCount();
-  }
+  all(f: StaffOrderFilterDto) { return staffOrders(this.repo, f); }
   async full(orders: Order[]): Promise<FullOrder[]> {
     const ids = orders.map((o) => o.id);
     const parcels = await this.m.find(Suborder, { where: { orderId: In(ids) }, order: { number: 'ASC' } });

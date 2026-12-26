@@ -16,6 +16,7 @@ export class ReportsRepository {
   lowStock(storeId: string) { return this.rows<{ productId: string; option: string | null; free: number; level: number }>(sql.LOW_STOCK, [storeId]); }
   statement(p: Period, storeId: string) { return this.rows<Record<string, unknown>>(sql.STATEMENT, [p.from, p.to, storeId]); }
   async adminTotals(p: Period) { return (await this.rows<Totals & { parcels: number; refunded: number }>(sql.ADMIN_TOTALS, [p.from, p.to]))[0]; }
+  adminDays(p: Period) { return this.rows(sql.ADMIN_DAYS, [p.from, p.to]); }
   byDistrict(p: Period) { return this.rows(sql.BY_DISTRICT, [p.from, p.to]); }
   byCategory(p: Period) { return this.rows(sql.BY_CATEGORY, [p.from, p.to]); }
   commissions(p: Period) { return this.rows<Record<string, unknown>>(sql.COMMISSIONS, [p.from, p.to]); }

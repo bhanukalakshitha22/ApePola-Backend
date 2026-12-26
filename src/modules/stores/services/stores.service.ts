@@ -30,10 +30,13 @@ export class StoresService {
   // ---- pickup places (DEL-01) ----
   async savePickup(storeId: string, d: PickupDto, id?: string) {
     await this.geo.checkDistrict(d.districtId);
-    const mine = await this.stores.pickups(storeId);
-    if (id && !mine.some((p) => p.id === id)) throw this.noPlace();
-    if (!id && mine.length >= 10) throw new ConflictException({ code: 'TOO_MANY_PLACES', message: 'You can have up to 10 pickup places.' });
-    await this.stores.savePickup({ ...(id && { id }), storeId, name: d.name, address: d.address, districtId: d.districtId, openingHours: d.openingHours ?? null });
+    await this.tx.run(async () => {
+      await this.tx.lock(`pickups:${storeId}`);
+      const mine = await this.stores.pickups(storeId);
+      if (id && !mine.some((p) => p.id === id)) throw this.noPlace();
+      if (!id && mine.length >= 10) throw new ConflictException({ code: 'TOO_MANY_PLACES', message: 'You can have up to 10 pickup places.' });
+      await this.stores.savePickup({ ...(id && { id }), storeId, name: d.name, address: d.address, districtId: d.districtId, openingHours: d.openingHours ?? null });
+    });
     return this.pickups(storeId);
   }
   removePickup(storeId: string, id: string) {
@@ -76,7 +79,7 @@ export class StoresService {
     if (Object.keys(change).length) await this.stores.update(s.id, change);
     return this.mine(businessId);
   }
-  async setImage(businessId: string, kind: 'logo' | 'cover', file: Upload | undefined) {
+  async setImage(businessId: string, kind: 'logo' | 'cover', file: Upload) {
     const s = await this.need(businessId);
     const field = kind === 'logo' ? 'logoKey' : 'coverKey';
     const key = await this.storage.save('public', `stores/${s.id}`, file, 'image');
@@ -90,7 +93,7 @@ export class StoresService {
   async bySlug(slug: string) {
     const s = await this.stores.publicBySlug(slug);
     if (!s) throw new NotFoundException({ code: 'STORE_NOT_FOUND', message: 'This shop is not on ApePola.' });
-    return { ...this.view(s), pickupLocations: await this.pickups(s.id) };
+    return { ...this.view(s), pickupLocations: await this.pickups(s.id), qrCode: s.qrCode, since: s.createdAt };
   }
   /** Null means: open the list of stores (SEL-16). */
   async byQr(code: string) { return { slug: (await this.stores.publicByQr(code))?.slug ?? null }; }

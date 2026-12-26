@@ -1,0 +1,70 @@
+# Every push and pull request is tested. A push to main then goes to the Azure server.
+# Deployment starts only after DEPLOY_HOST is set. See deploy/README.md.
+name: Test and deploy
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: npx tsc --noEmit -p .
+      - run: npm run lint
+      - run: npm test
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: docker compose up -d --wait postgres redis azurite mailpit
+      - run: npm run test:e2e
+  deploy:
+    needs: [check, e2e]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.DEPLOY_HOST != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency: { group: deploy, cancel-in-progress: false }
+    permissions: { contents: read, packages: write }
+    env:
+      SERVER: ${{ vars.DEPLOY_USER }}@${{ vars.DEPLOY_HOST }}
+      IMAGE: ghcr.io/bhanukalakshitha22/apepola-backend
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build and save the image
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker build --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" -t "$IMAGE:latest" -t "$IMAGE:$GITHUB_SHA" .
+          docker push --all-tags "$IMAGE"
+      - name: Prepare the connection to the server
+        env: { KEY: "${{ secrets.DEPLOY_SSH_KEY }}", KNOWN: "${{ vars.DEPLOY_KNOWN_HOSTS }}" }
+        run: |
+          install -d -m 700 ~/.ssh
+          (umask 077; printf '%s\n' "$KEY" > ~/.ssh/id_ed25519)
+          printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+      - name: Start the new version
+        run: |
+          scp deploy/compose.yml deploy/Caddyfile "$SERVER:/opt/apepola/"
+          echo "$GH_TOKEN" | ssh "$SERVER" "docker login ghcr.io -u $GITHUB_ACTOR --password-stdin"
+          ssh "$SERVER" bash -s <<'REMOTE'
+          set -euo pipefail
+          trap 'docker logout ghcr.io >/dev/null' EXIT
+          cd /opt/apepola
+          docker compose --profile tools pull -q api worker migrate
+          docker compose run --rm -T migrate </dev/null
+          docker compose up -d --wait --no-deps redis </dev/null
+          docker compose up -d --wait api worker </dev/null
+          docker compose up -d --no-deps caddy </dev/null
+          docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile </dev/null
+          docker image prune -af --filter until=168h >/dev/null
+          REMOTE

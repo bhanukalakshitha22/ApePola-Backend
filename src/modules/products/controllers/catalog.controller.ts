@@ -9,6 +9,7 @@ import { CatalogService } from '../services/catalog.service.js';
 export class CatalogController {
   constructor(private readonly catalog: CatalogService) {}
   @Get() search(@Query() filter: CatalogFilterDto) { return this.catalog.search(filter); }
+  @Get('areas') areas() { return this.catalog.areas(); }
   @Get(':slug') one(@Param('slug') slug: string) { return this.catalog.bySlug(slug); }
   @Get(':slug/related') related(@Param('slug') slug: string) { return this.catalog.related(slug); }
 }

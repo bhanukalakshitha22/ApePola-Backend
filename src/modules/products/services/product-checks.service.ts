@@ -24,8 +24,9 @@ export class ProductChecksService {
   ) {}
 
   async list(f: ChangeFilterDto) {
-    const [rows, total] = await this.products.changes(f.status, (f.page - 1) * f.size, f.size);
-    return paged(rows.map((c) => ({ id: c.id, productId: c.productId, kind: c.kind, name: anyName(c.newValues.texts), categoryId: c.categoryId, status: c.status, reason: c.reason, sentAt: c.createdAt })), total, f);
+    const rows = await this.products.checks(f);
+    const items = rows.map(({ newValues, photoKey, total: _t, ...c }) => ({ ...c, name: anyName(newValues.texts), imageUrl: this.storage.publicUrl(photoKey) }));
+    return { ...paged(items, Number(rows[0]?.total ?? 0), f), counts: await this.products.checkCounts() };
   }
   /** `asked` is what the seller sent. For an edit, `now` is what customers see today. */
   async one(id: string) {
@@ -33,11 +34,12 @@ export class ProductChecksService {
     const [p] = await this.products.full([c.productId]);
     const images = await this.products.imagesById(p.id, c.newValues.images);
     const photo = (fileKey: string) => this.storage.publicUrl(fileKey);
+    const [shop] = await this.stores.names([p.storeId]);
     return {
-      id: c.id, kind: c.kind, status: c.status, reason: c.reason, sentAt: c.createdAt,
-      asked: { texts: c.newValues.texts, categoryId: c.categoryId, images: c.newValues.images.flatMap((x) => images.filter((i) => i.id === x).map((i) => photo(i.fileKey))) },
-      now: c.kind === 'edit' ? { texts: p.texts, categoryId: p.categoryId, images: p.images.map((i) => photo(i.fileKey)) } : null,
-      product: { id: p.id, status: p.status, storeId: p.storeId, unit: p.unit, price: p.price, discountPrice: p.discountPrice, ingredients: p.ingredients, shelfLife: p.shelfLife, availability: p.availability.type, options: p.variants.map((v) => v.name).filter(Boolean) },
+      id: c.id, kind: c.kind, status: c.status, reason: c.reason, sentAt: c.createdAt, reviewedAt: c.reviewedAt, shop: { name: shop.name, slug: shop.slug },
+      asked: { texts: c.newValues.texts, categoryId: c.categoryId, category: await this.taxonomy.pathOf(c.categoryId), images: c.newValues.images.flatMap((x) => images.filter((i) => i.id === x).map((i) => photo(i.fileKey))) },
+      now: c.kind === 'edit' ? { texts: p.texts, categoryId: p.categoryId, category: await this.taxonomy.pathOf(p.categoryId), images: p.images.map((i) => photo(i.fileKey)) } : null,
+      product: { id: p.id, slug: p.slug, status: p.removedAt ? 'removed' : p.status, storeId: p.storeId, unit: p.unit, price: p.price, discountPrice: p.discountPrice, ingredients: p.ingredients, shelfLife: p.shelfLife, availability: p.availability.type, optionName: p.optionName, options: p.variants.map((v) => v.name).filter(Boolean) },
     };
   }
 

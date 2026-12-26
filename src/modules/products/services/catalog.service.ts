@@ -11,6 +11,9 @@ import { cleanAvailability } from '../validators/product-rules.js';
 import { availabilityNow, colomboDay, isLimited } from './availability.js';
 import { basePrice, cents, type Priced, priceLevels } from './prices.js';
 
+/** The most a customer can order now. */
+const limitedMax = (p: FullProduct, stock: number) => (isLimited(p.availability.type) ? Math.min(p.maxQty, stock) : p.maxQty);
+
 /** One option of a product, with everything a cart needs. */
 export type Buyable = {
   variantId: string; productId: string; slug: string; name: Record<string, string>; optionName: string | null; imageUrl: string | null; unit: string; minQty: number; maxQty: number; isFresh: boolean;
@@ -32,11 +35,13 @@ export class CatalogService {
     const limited = isLimited(p.availability.type);
     const stock = this.stock(p);
     return {
-      ...this.card(p, row), description: this.each(p, 'description'), images: p.images.map((i) => this.storage.publicUrl(i.fileKey)), minQty: p.minQty, maxQty: limited ? Math.min(p.maxQty, stock) : p.maxQty,
+      ...this.card(p, row), description: this.each(p, 'description'), images: p.images.map((i) => this.storage.publicUrl(i.fileKey)), minQty: p.minQty, maxQty: limitedMax(p, stock),
       optionName: p.optionName, options: p.variants.map((v) => ({ id: v.id, name: v.name, price: basePrice(p, v.price), stock: limited ? v.stock - v.reserved : null })),
-      priceLevels: priceLevels(p, limited ? Math.min(p.maxQty, stock) : p.maxQty), rule: cleanAvailability(p.availability), ingredients: p.ingredients, shelfLife: p.shelfLife,
+      priceLevels: priceLevels(p, limitedMax(p, stock)), ingredients: p.ingredients, shelfLife: p.shelfLife,
     };
   }
+  /** How many products each district has, for the district pages and the sitemap (SRC-04). */
+  areas() { return this.catalog.areas(); }
   async related(slug: string) { return this.cards(await this.catalog.related(await this.need(slug), 8)); }
 
   /** Used by the cart and by orders. An option that cannot be bought any more is left out. */
@@ -92,9 +97,9 @@ export class CatalogService {
     const now = availabilityNow(p.availability, this.stock(p));
     const prices = p.variants.map((v) => basePrice(p, v.price)).sort((a, b) => cents(a) - cents(b));
     return {
-      id: p.id, slug: p.slug, name: this.each(p, 'name'), category: r.category, subcategory: r.subcategory, unit: p.unit, price: p.price, discountPrice: p.discountPrice, fromPrice: prices[0], imageUrl: this.storage.publicUrl(p.images[0]?.fileKey ?? null),
+      id: p.id, slug: p.slug, name: this.each(p, 'name'), category: r.category, subcategory: r.subcategory, unit: p.unit, price: p.price, discountPrice: p.discountPrice, fromPrice: prices[0], bestLevel: priceLevels(p, limitedMax(p, this.stock(p))).at(-1) ?? null, soldCount: r.soldCount, imageUrl: this.storage.publicUrl(p.images[0]?.fileKey ?? null),
       // A shop that is closed for a while still shows its products, but nobody can order (STO-03).
-      availability: { type: p.availability.type, ...now, canOrder: now.canOrder && !r.store.isClosed }, rating: rating(p), store: r.store, publishedAt: p.publishedAt,
+      availability: { type: p.availability.type, ...now, canOrder: now.canOrder && !r.store.isClosed }, rule: cleanAvailability(p.availability), rating: rating(p), store: r.store, publishedAt: p.publishedAt,
     };
   }
   private each(p: FullProduct, field: 'name' | 'description') { return Object.fromEntries(Object.entries(p.texts).map(([l, t]) => [l, t[field]])) as Record<string, string>; }

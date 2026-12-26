@@ -28,10 +28,10 @@ export class SubscriptionsRepository {
   }
   /** False when another worker was faster. */
   async mark(id: string, column: 'reminded_at' | 'closed_at') { return (await this.tx.manager.query(`UPDATE subscriptions SET ${column} = now() WHERE id = $1 AND ${column} IS NULL`, [id]))[1] === 1; }
-  /** A paid Business month comes before the free Standard plan. The 5 seconds are for a database clock that is corrected backwards. */
+  /** A paid Business month comes before the free Standard plan. `ends_at` counts the months that are paid ahead. The 5 seconds are for a database clock that is corrected backwards. */
   async current(businessId: string): Promise<{ name: string; product_limit: number; ends_at: Date | null } | undefined> {
     const [row] = await this.tx.manager.query(
-      `SELECT p.name, p.product_limit, s.ends_at FROM subscriptions s JOIN subscription_plans p ON p.id = s.plan_id
+      `SELECT p.name, p.product_limit, CASE WHEN s.ends_at IS NOT NULL THEN (SELECT max(n.ends_at) FROM subscriptions n WHERE n.business_id = s.business_id AND n.plan_id = s.plan_id) END AS ends_at FROM subscriptions s JOIN subscription_plans p ON p.id = s.plan_id
        WHERE s.business_id = $1 AND s.starts_at <= now() + interval '5 seconds' AND (s.ends_at IS NULL OR s.ends_at > now()) ORDER BY p.monthly_price DESC LIMIT 1`, [businessId]);
     return row;
   }

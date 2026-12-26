@@ -30,6 +30,8 @@ export const ADMIN_TOTALS = `SELECT count(DISTINCT s.order_id)::int AS orders, c
   ${m(`sum(s.products_total - b.products) FILTER (WHERE ${N})`)} AS sales, ${m(`sum(s.delivery_charge) FILTER (WHERE ${N})`)} AS delivery, ${m(`sum(s.commission - b.commission) FILTER (WHERE ${N})`)} AS commission,
   ${m(`sum(s.products_discount + s.delivery_discount) FILTER (WHERE ${N})`)} AS discounts, count(DISTINCT s.store_id) FILTER (WHERE ${N})::int AS sellers, count(DISTINCT o.user_id) FILTER (WHERE ${N})::int AS customers
   FROM suborders s JOIN orders o ON o.id = s.order_id ${BACK} WHERE ${PAID()}`;
+export const ADMIN_DAYS = `SELECT to_char(s.placed_at AT TIME ZONE 'Asia/Colombo', 'YYYY-MM-DD') AS day, count(DISTINCT s.order_id)::int AS orders, ${m('sum(s.products_total - b.products)')} AS sales, ${m('sum(s.commission - b.commission)')} AS commission
+  FROM suborders s ${BACK} WHERE ${N} AND ${PAID()} GROUP BY 1 ORDER BY 1`;
 /** The district of the customer. For a pickup, the district of the pickup place. */
 export const BY_DISTRICT = `SELECT d.id AS "districtId", d.name_en AS name, count(*)::int AS parcels, ${m('sum(s.products_total - b.products)')} AS sales
   FROM suborders s JOIN orders o ON o.id = s.order_id JOIN deliveries x ON x.suborder_id = s.id LEFT JOIN pickup_locations l ON l.id = x.pickup_location_id JOIN districts d ON d.id = coalesce(l.district_id, o.district_id) ${BACK}

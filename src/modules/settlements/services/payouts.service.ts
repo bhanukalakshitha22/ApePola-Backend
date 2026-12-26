@@ -6,6 +6,7 @@ import { NotificationEvent as E } from '../../notifications/enums/notification-e
 import { NotificationsService } from '../../notifications/services/notifications.service.js';
 import { ApplicationsService } from '../../sellers/services/applications.service.js';
 import { StoresService } from '../../stores/services/stores.service.js';
+import { UsersService } from '../../users/services/users.service.js';
 import type { PayoutFilterDto, StatementDto } from '../dtos/settlements.dto.js';
 import type { Payout } from '../models/settlements.models.js';
 import { LedgerRepository } from '../repository/ledger.repository.js';
@@ -17,12 +18,15 @@ import { LedgerService } from './ledger.service.js';
 @Injectable()
 export class PayoutsService {
   constructor(
-    private readonly payouts: PayoutsRepository, private readonly entries: LedgerRepository, private readonly ledger: LedgerService, private readonly sellers: ApplicationsService, private readonly stores: StoresService,
+    private readonly payouts: PayoutsRepository, private readonly entries: LedgerRepository, private readonly ledger: LedgerService, private readonly sellers: ApplicationsService, private readonly stores: StoresService, private readonly users: UsersService,
     private readonly notifications: NotificationsService, private readonly audit: AuditLogsService, private readonly tx: TransactionService,
   ) {}
 
   // ---- the seller ----
-  async balance(userId: string) { return this.ledger.balance((await this.shop(userId)).storeId); }
+  async balance(userId: string) {
+    const { storeId } = await this.shop(userId);
+    return { ...(await this.ledger.balance(storeId)), ...(await this.payouts.sums(storeId)) };
+  }
   async statement(userId: string, f: StatementDto) { return this.ledger.statement((await this.shop(userId)).storeId, f); }
   async mine(userId: string, f: PayoutFilterDto) {
     const [rows, total] = await this.payouts.list(f, (await this.shop(userId)).storeId);
@@ -50,12 +54,17 @@ export class PayoutsService {
     const [rows, total] = await this.payouts.list(f);
     const shops = await this.stores.names([...new Set(rows.map((r) => r.storeId))]);
     const items = [];
-    for (const p of rows) { const { id: _i, businessId: _b, ...account } = await this.sellers.bankAccount(p.bankAccountId); items.push({ ...p, shop: shops.find((s) => s.id === p.storeId)!.name, account }); }
-    return paged(items, total, f);
+    for (const p of rows) {
+      // `isActive: false` means that the shop has a newer account now.
+      const { id: _i, businessId: _b, ...account } = await this.sellers.bankAccount(p.bankAccountId);
+      items.push({ ...p, shop: shops.find((s) => s.id === p.storeId)!.name, account, handler: (p.handledBy && (await this.users.find(p.handledBy))?.name) || null });
+    }
+    return { ...paged(items, total, f), counts: await this.payouts.counts() };
   }
   start(by: string, id: string) { return this.step(by, id, ['requested'], 'start', () => this.payouts.update(id, { status: 'processing', handledBy: by })); }
   paid(by: string, id: string, bankReference: string) {
     return this.step(by, id, ['processing'], 'paid', async (p, owner) => {
+      if (await this.payouts.referenceUsed(bankReference)) throw new ConflictException({ code: 'REFERENCE_USED', message: 'This bank reference was already used for another payout.' });
       await this.payouts.update(id, { status: 'paid', bankReference, paidAt: new Date(), handledBy: by });
       await this.notifications.notify(owner, E.PayoutPaid, { number: p.number, amount: p.amount, reference: bankReference });
     }, bankReference);
